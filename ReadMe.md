@@ -36,7 +36,7 @@ Then open a folder with a git repo and click the spiral at the top of the Source
 
 ## As a desktop app
 
-The same app also runs in its own window on Linux and Mac, with a start screen, recent repos and a menu. There are no downloads yet, so build it on the kind of computer you want it for. This needs Node.js 22.12 or newer:
+The same app also runs in its own window on Linux, with a start screen, recent repos and a menu. Look for a download on the [releases page](https://github.com/mohammadabedi1179/git-graph-ideas/releases), or build it yourself with Node.js 22.12 or newer:
 
 ```sh
 npm install
@@ -45,8 +45,10 @@ npm run package:desktop
 
 The finished app is in `desktop/out/`:
 
-- **Linux:** install the `.deb` on Ubuntu or Debian. On other systems, make the `.AppImage` executable and run it.
-- **Mac:** open the `.dmg`. The app isn't registered with Apple, so a copy you download is blocked the first time. To allow it, go to System Settings, Privacy & Security, and choose Open Anyway.
+- **Ubuntu or Debian:** install the `.deb`.
+- **Other Linux systems:** make the `.AppImage` executable and run it.
+
+The same command builds a Mac app on a Mac, but nobody has tested that one yet.
 
 You can also start it with a folder: `git-graph-ideas /path/to/your/repo`. Notes and summaries are kept separately from the browser version's.
 

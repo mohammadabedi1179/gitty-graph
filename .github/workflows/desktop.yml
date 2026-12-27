@@ -1,7 +1,10 @@
-# Builds the desktop apps and tests each one. Start it from the Actions tab, or by pushing a tag like v0.1.0.
+# Builds and tests the Linux app. Start it from the Actions tab to only do that, and tick the box to try the Mac app too.
+# Pushing a tag like v0.1.0 also puts the tested app in a draft release, for you to check and publish.
 name: Desktop apps
 on:
   workflow_dispatch:
+    inputs:
+      mac: { type: boolean, default: false, description: Build and test the Mac app too }
   push:
     tags: ['v*']
 permissions:
@@ -11,17 +14,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: linux, os: ubuntu-latest, pack: --linux }
-          - { name: mac, os: macos-latest, pack: --mac --arm64 --x64 }
-    runs-on: ${{ matrix.os }}
+        name: ${{ fromJSON(inputs.mac && '["linux", "mac"]' || '["linux"]') }}
+    runs-on: ${{ matrix.name == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
+      - name: Check that the tag matches the version of the apps
+        if: github.ref_type == 'tag'
+        run: |
+          for app in desktop vscode; do
+            test "$GITHUB_REF_NAME" = "v$(node -p "require('./$app/package.json').version")"
+          done
       - run: npm ci
-      - run: npm run package:desktop -- ${{ matrix.pack }}
+      - run: npm run package:desktop -- ${{ matrix.name == 'mac' && '--mac --arm64 --x64' || '--linux' }}
+      - name: Pack the VS Code extension
+        if: matrix.name == 'linux'
+        run: npm run package:vscode
       - name: Test the Linux app
         if: matrix.name == 'linux'
         run: |
@@ -42,4 +52,28 @@ jobs:
             desktop/out/*.deb
             desktop/out/*.AppImage
             desktop/out/*.dmg
+            *.vsix
             pictures/
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files }
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'END'
+          See a git repo as a living picture.
+
+          - **Ubuntu or Debian:** the `.deb` file
+          - **Other Linux systems:** the `.AppImage` file. Make it executable, then run it.
+          - **VS Code:** the `.vsix` file. In the Extensions view, open the menu and choose Install from VSIX.
+          END
+          find files -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.vsix' \) -print0 |
+            xargs -0 gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease --title "Git Graph Ideas ${GITHUB_REF_NAME#v}" --notes-file notes.md
