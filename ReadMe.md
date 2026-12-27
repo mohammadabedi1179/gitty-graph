@@ -8,7 +8,7 @@ See a git repository as a living thing. Branches, commits and merges become an a
 
 ## Start
 
-You need Python 3, a recent git (2.38 or newer) and a browser with WebGL 2. There is nothing to install or build.
+You need Python 3, a recent git (2.38 or newer) and a browser with WebGL 2. There is nothing to install or build: the finished page is already in the repo.
 
 ```
 git clone https://github.com/mohammadabedi1179/git-graph-ideas
@@ -80,9 +80,25 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 | `serve.py` | The local server |
 | `build.py` | Reads the history and works out which branch each commit belongs to |
 | `actions.py` | Branch buttons, GitLab and summaries |
-| `shape.js`, `forms.js`, `render.js` | The six forms, drawn with WebGL |
-| `lens.js`, `info.js`, `more.js`, `app.js` | The page and everything you can click |
+| `src/` | The page, written in TypeScript |
+| `src/forms/` | The forms, one file each (the coil is in `src/geometry.ts` and `src/scene.ts`) |
+| `src/draw/` | Labels and marks drawn on top of the picture |
+| `src/cards/` | The cards that open when you click something |
+| `src/types.ts` | What every piece of data looks like |
+| `app.js` | The finished page script, built from `src/`. Do not edit it by hand |
 | `flask.json` | The public history of [Flask](https://github.com/pallets/flask), as a large example at `/?repo=flask` |
+
+## Changing the page
+
+You only need this to change the page itself. It needs [Node.js](https://nodejs.org).
+
+```sh
+npm install      # once
+npm run build    # check the types, then build app.js
+npm run format   # tidy the code
+```
+
+Reload the browser to see the change. Commit `app.js` together with your changes in `src/`, so others can still run the page without building it.
 
 ## License
 
