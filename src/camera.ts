@@ -72,7 +72,11 @@ function fullView(): [x: number, y: number, zoom: number] {
     w = (phone() ? width * 0.94 : width - 580) / u,
     h = phone() ? 2.3 : 2.14,
     z = Math.min(1, w / (c - a || 1), h / (d - b || 1));
-  return podMode && z < 0.995 ? [(a + c) / 2, (b + d) / 2, z * 0.97] : [0, 0, 1];
+  if (podMode && z < 0.995) return [(a + c) / 2, (b + d) / 2, z * 0.97];
+  // It fits, but may lean to one side: move just enough to show that side too.
+  const shift = (from: number, to: number, room: number) =>
+    from < -room - 0.04 ? from + room : to > room + 0.04 ? to - room : 0;
+  return podMode ? [shift(a, c, w / 2), shift(b, d, h / 2), 1] : [0, 0, 1];
 }
 
 export function flyTo(x: number, y: number, z: number) {

@@ -11,7 +11,7 @@ import { askSummary } from './cards/summary';
 import { showWork } from './cards/work';
 import { overBud } from './draw/overlay';
 import { canvas } from './gpu';
-import { branches, lines, podMode } from './history';
+import { branches, isFolded, lines, podMode } from './history';
 import { showArea } from './lens';
 import { nearestCommit, nearestId } from './scene';
 import { stories } from './stories';
@@ -178,10 +178,16 @@ export function listen() {
           branches.findIndex((q) => q.n.toLowerCase().includes(v)),
         ].find((i) => i >= 0),
         exact = g !== undefined && branches[g].n.toLowerCase() === v,
-        file = exact ? -1 : findFile(v);
+        file = exact ? -1 : findFile(v),
+        small = lines.findIndex(
+          (b, k) => isFolded(k) && (b.pr === '#' + v.replace('#', '') || b.n.toLowerCase().includes(v)),
+        );
       if (file >= 0 && (g === undefined || /[./]/.test(v))) followFile(file);
       else if (g !== undefined) pickBranch(g);
-      else {
+      else if (small > 0) {
+        finish();
+        pickLine(small);
+      } else {
         complain('No branch or file matches that.');
       }
       return;

@@ -21,6 +21,8 @@ export interface RepoData {
   homes?: string[];
   /** For each commit, the index of its branch in `homes`. */
   home: number[];
+  /** How many small branches count as part of the one they joined, because there were too many to show. */
+  folded?: number;
   refs: [name: string, commit: number][];
   /** hash, time, author, subject, parents, files changed, unused, line */
   c: [string, number, number, string, number[], number, number, number][];
@@ -61,10 +63,8 @@ export interface Commit {
   area: number;
 }
 
-/** A line as history.json stores it. The main line has no fork. */
-export type RawLine = Omit<Pick<Line, 'n' | 'pr' | 'p' | 'f' | 'm' | 'c' | 't0' | 't1' | 'o'>, 'f'> & {
-  f: number | null;
-};
+/** A line as history.json stores it. */
+export type RawLine = Pick<Line, 'n' | 'pr' | 'p' | 'f' | 'm' | 'c' | 't0' | 't1' | 'o'>;
 /** history.json as it is written, before the page works out where everything goes. */
 export type RawHistory = Omit<RepoData, 'b' | 'homes' | 'ch'> & {
   b: RawLine[];
@@ -77,7 +77,8 @@ export interface Line {
   /** name */ n: string;
   /** pull request */ pr?: string;
   /** line it left */ p: number;
-  /** commit it left from */ f: number;
+  /** commit it left from; null when it started from nothing, like the main line or an orphan branch */
+  f: number | null;
   /** merges back into its parent */ m: number[];
   /** commits */ c: number[];
   /** start and end time */ t0: number;

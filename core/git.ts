@@ -145,6 +145,8 @@ export class Git {
   }
 }
 
+/** The usual names for a main branch. These are never offered for deletion. */
+export const KEEP = ['main', 'master', 'develop', 'dev'];
 export const linesOf = (text: string) => text.split('\n').filter(Boolean);
 /** Splits at the first separator only. */
 export function splitOnce(text: string, by: string): [string, string] {

@@ -2,7 +2,7 @@
 // Git does not store past branches, so each one is recovered from the merge that absorbed it.
 import path from 'node:path';
 import type { FileChange, RawHistory, RawLine } from '../src/types';
-import { clip, type Git, linesOf, splitOnce } from './git';
+import { clip, KEEP, type Git, linesOf, splitOnce } from './git';
 
 /** A line while it is being put together. */
 interface Draft extends Omit<RawLine, 't0' | 't1'> {
@@ -73,7 +73,11 @@ async function readReflog(git: Git, main: string, heads: Map<string, string>) {
 function nameFromMerge(subject: string): [name: string, pr: string] {
   const pull = subject.match(/Merge pull request #(\d+) from (\S+)/);
   if (pull) return [pull[2].slice(pull[2].indexOf('/') + 1), '#' + pull[1]];
-  const merge = subject.match(/Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/);
+  const bitbucket = subject.match(/^Merged in (\S+) \(pull request (#\d+)\)/);
+  if (bitbucket) return [bitbucket[1], bitbucket[2]];
+  const merge =
+    subject.match(/Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/) ??
+    subject.match(/^Merge (\S+)(?: into \S+)?$/);
   return merge ? [merge[1].replace(/^(origin|upstream)\//, ''), ''] : ['', ''];
 }
 
@@ -81,6 +85,11 @@ const pushAll = <T>(to: T[], from: T[]) => {
   for (const x of from) to.push(x); // push(...from) fails on very long lists
 };
 const addTo = <K>(m: Map<K, number>, k: K, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
+const countOf = <K>(list: K[]) => {
+  const m = new Map<K, number>();
+  for (const k of list) addTo(m, k);
+  return m;
+};
 /** Most common first; equal counts keep the order they were first seen in. */
 export const byCount = <K>(m: Map<K, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -190,13 +199,11 @@ export async function buildHistory(git: Git, main: string): Promise<RawHistory> 
       t1: d.o || !k ? now : time[d.m.at(-1)!],
     }));
   const { files, x } = await findOverlaps(git, everything, lines, (hash) => owner[index.get(hash)!]);
-  const { homes, home } = findHomes(
-    rows,
-    lines,
-    time,
-    made,
-    new Map(local.map(([h, n]) => [index.get(h)!, n])),
-  );
+  // The server's branches name finished work too. On the main line only its usual main branches count, or an
+  // old release branch would claim everything before it.
+  const usual = remote.filter(([h, n]) => !heads.has(n) && (KEEP.includes(n) || owner[index.get(h)!] > 0)),
+    marks = new Map([...usual, ...local].map(([h, n]): [number, string] => [index.get(h)!, n])),
+    { homes, home, folded } = findHomes(rows, lines, time, made, marks, new Set(heads.keys()));
   const { paths, ch } = await countChanges(git, everything, index, rows.length);
   const authors = [...new Set(rows.map((r) => r[3]))].sort(compareText),
     authorIndex = new Map(authors.map((a, i) => [a, i]));
@@ -208,6 +215,7 @@ export async function buildHistory(git: Git, main: string): Promise<RawHistory> 
     files,
     homes,
     home,
+    folded,
     refs: local.map(([hash, n]) => [n, index.get(hash)!]),
     // The two zeros are counts the page no longer uses. They keep older files, such as flask.json, readable.
     c: rows.map((r, i) => [
@@ -227,32 +235,55 @@ export async function buildHistory(git: Git, main: string): Promise<RawHistory> 
   };
 }
 
-/** The named branch of each commit: the reflog if it knows, else the next branch tip along the line. */
+/** How many branches the picture can name and colour before it turns to noise. */
+const MOST_BRANCHES = 24;
+
+/**
+ * The named branch of each commit. The reflog knows best, but a fresh clone has none. There, the next branch
+ * tip along the line decides, and then the name of the line itself, which came from its merge.
+ */
 function findHomes(
   rows: string[][],
   lines: RawLine[],
   time: number[],
   made: Map<string, string>,
   tips: Map<number, string>,
-): { homes: string[]; home: number[] } {
-  const home = rows.map((r) => made.get(r[0]));
-  if (home.filter(Boolean).length / rows.length <= 0.3) return { homes: [], home: [] };
+  mine: Set<string>,
+): { homes: string[]; home: number[]; folded: number } {
+  const home = rows.map((r) => made.get(r[0]) ?? '');
   lines.forEach((line, k) => {
-    let next = k && line.o ? line.n : undefined;
+    let next = k && line.o ? line.n : '';
     for (const c of line.c.toReversed()) {
       next = tips.get(c) ?? next;
-      home[c] ??= next ?? line.n;
+      home[c] ||= next || line.n;
     }
-    if (k && !line.o) {
-      const count = new Map<string, number>();
-      for (const c of line.c) addTo(count, home[c]!);
-      line.n = byCount(count)[0];
-    }
+    if (k && !line.o) line.n = byCount(countOf(line.c.map((c) => home[c])))[0];
   });
-  const order = [...rows.keys()].sort((a, b) => time[a] - time[b] || a - b),
-    homes = [...new Set(order.map((i) => home[i]!))],
+  const folded = foldSmall(lines, home, mine),
+    order = [...rows.keys()].sort((a, b) => time[a] - time[b] || a - b),
+    homes = [...new Set(order.map((i) => home[i]))],
     at = new Map(homes.map((h, i) => [h, i]));
-  return { homes, home: home.map((h) => at.get(h!)!) };
+  return { homes, home: home.map((h) => at.get(h)!), folded };
+}
+
+/** When there are too many branches to show, the smallest become part of the branch they joined. */
+function foldSmall(lines: RawLine[], home: string[], mine: Set<string>): number {
+  const count = countOf(home),
+    main = lines[0].n;
+  if (count.size <= MOST_BRANCHES) return 0;
+  const rank = (n: string) => (n === main ? 2 : mine.has(n) ? 1 : 0),
+    keep = new Set(
+      byCount(count)
+        .sort((a, b) => rank(b) - rank(a))
+        .slice(0, MOST_BRANCHES),
+    );
+  // A line always comes after the one it left, so its parent is already settled.
+  for (const line of lines) {
+    const joined = line.m.at(-1) ?? line.f,
+      into = joined === null ? main : home[joined];
+    for (const c of line.c) if (!keep.has(home[c])) home[c] = into;
+  }
+  return count.size - new Set(home).size;
 }
 
 /** Pairs of branches alive at once that touched the same file, ignoring files everybody touches. */

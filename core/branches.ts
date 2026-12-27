@@ -1,8 +1,7 @@
 // The branch buttons. Never forces: git's own checks stay on, and ours come first.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { type Git, queue, Refused, RunError } from './git';
-import { KEEP } from './facts';
+import { type Git, KEEP, queue, Refused, RunError } from './git';
 
 export class Branches {
   /** branches deleted since the app started: last commit, and the remote branch it followed */

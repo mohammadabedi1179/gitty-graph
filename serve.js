@@ -139,6 +139,7 @@ var Git = class {
     return !!(await this.run(["config", "--get-regexp", String.raw`remote\..*\.promisor`], { ok: [0, 1] })).trim();
   }
 };
+var KEEP = ["main", "master", "develop", "dev"];
 var linesOf = (text) => text.split("\n").filter(Boolean);
 function splitOnce(text, by) {
   const i = text.indexOf(by);
@@ -295,15 +296,99 @@ import path7 from "node:path";
 
 // core/branches.ts
 import { existsSync as existsSync2 } from "node:fs";
-import path5 from "node:path";
+import path3 from "node:path";
+var Branches = class {
+  constructor(git, main) {
+    this.git = git;
+    this.main = main;
+    this.env = { ...git.env, GIT_EDITOR: "true" };
+    delete this.env.GIT_OPTIONAL_LOCKS;
+  }
+  git;
+  main;
+  /** branches deleted since the app started: last commit, and the remote branch it followed */
+  deleted = /* @__PURE__ */ new Map();
+  inLine = queue();
+  env;
+  async change(...args) {
+    try {
+      await this.git.run(args, { env: this.env, timeout: 3e5, signal: void 0 });
+    } catch (e) {
+      if (e instanceof RunError) throw new Refused((e.stderr || e.stdout || e.message).trim().slice(0, 700));
+      throw e;
+    }
+  }
+  /** `tip` and `on` are what the page showed; if they no longer hold, nothing happens. */
+  act(what, name, tip, on) {
+    return this.inLine(async () => {
+      const heads = await this.git.heads(), current = await this.git.one("rev-parse", "--abbrev-ref", "HEAD");
+      if (what === "restore") return this.restore(name, heads);
+      const hash = heads.get(name);
+      if (!hash) throw new Refused("That branch is not on this computer.");
+      if (!tip || !hash.startsWith(tip) || current !== on)
+        throw new Refused("Something changed since the page was drawn. Wait a moment and try again.");
+      if (what === "switch") {
+        await this.change("switch", "--no-guess", name);
+        return `You are on ${name} now.`;
+      }
+      if (what === "merge") return this.merge(name, current);
+      if (what === "delete") return this.delete(name, hash);
+      throw new Refused("Unknown action.");
+    });
+  }
+  async restore(name, heads) {
+    const was = this.deleted.get(name);
+    if (!was) throw new Refused("That branch was not deleted here since the app started.");
+    if (heads.has(name)) throw new Refused("A branch with that name exists again.");
+    await this.change("branch", "--no-track", name, was.hash);
+    this.deleted.delete(name);
+    if (was.follows) {
+      try {
+        await this.change("branch", "--set-upstream-to", was.follows, name);
+      } catch (e) {
+        if (!(e instanceof Refused)) throw e;
+      }
+    }
+    return `${name} is back.`;
+  }
+  async merge(name, current) {
+    if (current === "HEAD") throw new Refused("You are not on a branch.");
+    if (await this.git.one("status", "--porcelain", "-uno"))
+      throw new Refused(
+        "You have uncommitted changes. Commit or stash them first, so a merge cannot mix with them."
+      );
+    const dir = await this.git.one("rev-parse", "--absolute-git-dir"), has = (file) => existsSync2(path3.join(dir, file));
+    if (["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD"].some(has))
+      throw new Refused("Another merge or rebase is still in progress.");
+    const before = await this.git.one("rev-parse", "HEAD");
+    try {
+      await this.change("merge", "--no-edit", name);
+    } catch (e) {
+      if (!has("MERGE_HEAD")) throw e;
+      await this.change("merge", "--abort");
+      throw new Refused("The merge ran into conflicts, so it was undone. Nothing changed.");
+    }
+    return await this.git.one("rev-parse", "HEAD") !== before ? `Merged ${name} into ${current}.` : `${current} already had everything from ${name}.`;
+  }
+  async delete(name, hash) {
+    if ([...KEEP, this.main].includes(name) || (await this.git.busy()).has(name))
+      throw new Refused("That branch is in use or is a main branch, so it stays.");
+    if (!(await this.git.mergedInto(this.main)).has(name))
+      throw new Refused(`It has commits that are not in ${this.main}, so it stays.`);
+    const follows = await this.git.one("for-each-ref", `refs/heads/${name}`, "--format=%(upstream:short)");
+    await this.change("branch", "-D", "--", name);
+    this.deleted.set(name, { hash, follows });
+    return `Deleted ${name}. Its last commit was ${hash.slice(0, 7)}.`;
+  }
+};
 
 // core/facts.ts
 import { mkdtemp, rm } from "node:fs/promises";
 import os2 from "node:os";
-import path4 from "node:path";
+import path5 from "node:path";
 
 // core/history.ts
-import path3 from "node:path";
+import path4 from "node:path";
 async function mainBranch(git) {
   const current = (await git.run(["symbolic-ref", "--short", "-q", "HEAD"], { ok: [0, 1] })).trim(), heads = await git.heads();
   if (heads.has(current)) return current;
@@ -355,13 +440,20 @@ async function readReflog(git, main, heads) {
 function nameFromMerge(subject) {
   const pull = subject.match(/Merge pull request #(\d+) from (\S+)/);
   if (pull) return [pull[2].slice(pull[2].indexOf("/") + 1), "#" + pull[1]];
-  const merge = subject.match(/Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/);
+  const bitbucket = subject.match(/^Merged in (\S+) \(pull request (#\d+)\)/);
+  if (bitbucket) return [bitbucket[1], bitbucket[2]];
+  const merge = subject.match(/Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/) ?? subject.match(/^Merge (\S+)(?: into \S+)?$/);
   return merge ? [merge[1].replace(/^(origin|upstream)\//, ""), ""] : ["", ""];
 }
 var pushAll = (to, from) => {
   for (const x of from) to.push(x);
 };
 var addTo = (m, k, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
+var countOf = (list) => {
+  const m = /* @__PURE__ */ new Map();
+  for (const k of list) addTo(m, k);
+  return m;
+};
 var byCount = (m) => [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 var compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 async function buildHistory(git, main) {
@@ -446,23 +538,18 @@ async function buildHistory(git, main) {
     t1: d.o || !k ? now : time[d.m.at(-1)]
   }));
   const { files, x } = await findOverlaps(git, everything, lines, (hash) => owner[index.get(hash)]);
-  const { homes, home } = findHomes(
-    rows,
-    lines,
-    time,
-    made,
-    new Map(local.map(([h, n]) => [index.get(h), n]))
-  );
+  const usual = remote.filter(([h, n]) => !heads.has(n) && (KEEP.includes(n) || owner[index.get(h)] > 0)), marks = new Map([...usual, ...local].map(([h, n]) => [index.get(h), n])), { homes, home, folded } = findHomes(rows, lines, time, made, marks, new Set(heads.keys()));
   const { paths, ch } = await countChanges(git, everything, index, rows.length);
   const authors = [...new Set(rows.map((r) => r[3]))].sort(compareText), authorIndex = new Map(authors.map((a, i) => [a, i]));
   return {
-    repo: path3.basename(git.repo).replace(/\.git$/, ""),
+    repo: path4.basename(git.repo).replace(/\.git$/, ""),
     main,
     now,
     authors,
     files,
     homes,
     home,
+    folded,
     refs: local.map(([hash, n]) => [n, index.get(hash)]),
     // The two zeros are counts the page no longer uses. They keep older files, such as flask.json, readable.
     c: rows.map((r, i) => [
@@ -481,23 +568,31 @@ async function buildHistory(git, main) {
     ch
   };
 }
-function findHomes(rows, lines, time, made, tips) {
-  const home = rows.map((r) => made.get(r[0]));
-  if (home.filter(Boolean).length / rows.length <= 0.3) return { homes: [], home: [] };
+var MOST_BRANCHES = 24;
+function findHomes(rows, lines, time, made, tips, mine) {
+  const home = rows.map((r) => made.get(r[0]) ?? "");
   lines.forEach((line, k) => {
-    let next = k && line.o ? line.n : void 0;
+    let next = k && line.o ? line.n : "";
     for (const c of line.c.toReversed()) {
       next = tips.get(c) ?? next;
-      home[c] ??= next ?? line.n;
+      home[c] ||= next || line.n;
     }
-    if (k && !line.o) {
-      const count = /* @__PURE__ */ new Map();
-      for (const c of line.c) addTo(count, home[c]);
-      line.n = byCount(count)[0];
-    }
+    if (k && !line.o) line.n = byCount(countOf(line.c.map((c) => home[c])))[0];
   });
-  const order = [...rows.keys()].sort((a, b) => time[a] - time[b] || a - b), homes = [...new Set(order.map((i) => home[i]))], at = new Map(homes.map((h, i) => [h, i]));
-  return { homes, home: home.map((h) => at.get(h)) };
+  const folded = foldSmall(lines, home, mine), order = [...rows.keys()].sort((a, b) => time[a] - time[b] || a - b), homes = [...new Set(order.map((i) => home[i]))], at = new Map(homes.map((h, i) => [h, i]));
+  return { homes, home: home.map((h) => at.get(h)), folded };
+}
+function foldSmall(lines, home, mine) {
+  const count = countOf(home), main = lines[0].n;
+  if (count.size <= MOST_BRANCHES) return 0;
+  const rank = (n) => n === main ? 2 : mine.has(n) ? 1 : 0, keep = new Set(
+    byCount(count).sort((a, b) => rank(b) - rank(a)).slice(0, MOST_BRANCHES)
+  );
+  for (const line of lines) {
+    const joined = line.m.at(-1) ?? line.f, into = joined === null ? main : home[joined];
+    for (const c of line.c) if (!keep.has(home[c])) home[c] = into;
+  }
+  return count.size - new Set(home).size;
 }
 async function findOverlaps(git, everything, lines, lineOf) {
   const touched = /* @__PURE__ */ new Map(), log = await git.long(
@@ -574,7 +669,6 @@ async function numstat(git, args) {
 }
 
 // core/facts.ts
-var KEEP = ["main", "master", "develop", "dev"];
 async function forecast(git, main, data) {
   const heads = await git.heads(), busy = await git.busy(), inside = await git.mergedInto(main), stays = /* @__PURE__ */ new Set([...busy, main, ...KEEP]);
   const tips = [[main, heads.get(main)]];
@@ -582,12 +676,12 @@ async function forecast(git, main, data) {
   const known = new Set(tips.map(([n]) => n));
   for (const l of data.b) if (l.o && !known.has(l.n)) tips.push([l.n, data.c[l.c.at(-1)][0]]);
   const some = tips.slice(0, 10), todo = some.flatMap(([a, x], i) => some.slice(i + 1).map(([b, y]) => ({ a, b, x, y })));
-  const tmp = await mkdtemp(path4.join(os2.tmpdir(), "git-graph-"));
+  const tmp = await mkdtemp(path5.join(os2.tmpdir(), "git-graph-"));
   try {
     const common = await git.one("rev-parse", "--path-format=absolute", "--git-common-dir"), env = {
       ...git.env,
       GIT_OBJECT_DIRECTORY: tmp,
-      GIT_ALTERNATE_OBJECT_DIRECTORIES: path4.join(common, "objects")
+      GIT_ALTERNATE_OBJECT_DIRECTORIES: path5.join(common, "objects")
     }, flags = ["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z"];
     const pairs = await inTurns(todo, 4, async ({ a, b, x, y }) => {
       try {
@@ -689,92 +783,6 @@ async function weigh(git, tip) {
     }))
   };
 }
-
-// core/branches.ts
-var Branches = class {
-  constructor(git, main) {
-    this.git = git;
-    this.main = main;
-    this.env = { ...git.env, GIT_EDITOR: "true" };
-    delete this.env.GIT_OPTIONAL_LOCKS;
-  }
-  git;
-  main;
-  /** branches deleted since the app started: last commit, and the remote branch it followed */
-  deleted = /* @__PURE__ */ new Map();
-  inLine = queue();
-  env;
-  async change(...args) {
-    try {
-      await this.git.run(args, { env: this.env, timeout: 3e5, signal: void 0 });
-    } catch (e) {
-      if (e instanceof RunError) throw new Refused((e.stderr || e.stdout || e.message).trim().slice(0, 700));
-      throw e;
-    }
-  }
-  /** `tip` and `on` are what the page showed; if they no longer hold, nothing happens. */
-  act(what, name, tip, on) {
-    return this.inLine(async () => {
-      const heads = await this.git.heads(), current = await this.git.one("rev-parse", "--abbrev-ref", "HEAD");
-      if (what === "restore") return this.restore(name, heads);
-      const hash = heads.get(name);
-      if (!hash) throw new Refused("That branch is not on this computer.");
-      if (!tip || !hash.startsWith(tip) || current !== on)
-        throw new Refused("Something changed since the page was drawn. Wait a moment and try again.");
-      if (what === "switch") {
-        await this.change("switch", "--no-guess", name);
-        return `You are on ${name} now.`;
-      }
-      if (what === "merge") return this.merge(name, current);
-      if (what === "delete") return this.delete(name, hash);
-      throw new Refused("Unknown action.");
-    });
-  }
-  async restore(name, heads) {
-    const was = this.deleted.get(name);
-    if (!was) throw new Refused("That branch was not deleted here since the app started.");
-    if (heads.has(name)) throw new Refused("A branch with that name exists again.");
-    await this.change("branch", "--no-track", name, was.hash);
-    this.deleted.delete(name);
-    if (was.follows) {
-      try {
-        await this.change("branch", "--set-upstream-to", was.follows, name);
-      } catch (e) {
-        if (!(e instanceof Refused)) throw e;
-      }
-    }
-    return `${name} is back.`;
-  }
-  async merge(name, current) {
-    if (current === "HEAD") throw new Refused("You are not on a branch.");
-    if (await this.git.one("status", "--porcelain", "-uno"))
-      throw new Refused(
-        "You have uncommitted changes. Commit or stash them first, so a merge cannot mix with them."
-      );
-    const dir = await this.git.one("rev-parse", "--absolute-git-dir"), has = (file) => existsSync2(path5.join(dir, file));
-    if (["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD"].some(has))
-      throw new Refused("Another merge or rebase is still in progress.");
-    const before = await this.git.one("rev-parse", "HEAD");
-    try {
-      await this.change("merge", "--no-edit", name);
-    } catch (e) {
-      if (!has("MERGE_HEAD")) throw e;
-      await this.change("merge", "--abort");
-      throw new Refused("The merge ran into conflicts, so it was undone. Nothing changed.");
-    }
-    return await this.git.one("rev-parse", "HEAD") !== before ? `Merged ${name} into ${current}.` : `${current} already had everything from ${name}.`;
-  }
-  async delete(name, hash) {
-    if ([...KEEP, this.main].includes(name) || (await this.git.busy()).has(name))
-      throw new Refused("That branch is in use or is a main branch, so it stays.");
-    if (!(await this.git.mergedInto(this.main)).has(name))
-      throw new Refused(`It has commits that are not in ${this.main}, so it stays.`);
-    const follows = await this.git.one("for-each-ref", `refs/heads/${name}`, "--format=%(upstream:short)");
-    await this.change("branch", "-D", "--", name);
-    this.deleted.set(name, { hash, follows });
-    return `Deleted ${name}. Its last commit was ${hash.slice(0, 7)}.`;
-  }
-};
 
 // core/summary.ts
 import { mkdtemp as mkdtemp2, rm as rm2 } from "node:fs/promises";

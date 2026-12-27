@@ -1,5 +1,5 @@
 // WebGL2: threads and commits accumulate light, then bloom, then are printed on night or paper.
-import { podMode } from './history';
+import { commits, podMode } from './history';
 import { headGlsl, swayGlsl, viewGlsl } from './shaders';
 import type { Mesh } from './types';
 import { $ } from './util';
@@ -247,7 +247,13 @@ export function render(v: Shot) {
   gl.bindVertexArray(gpu.va);
   gl.drawElements(gl.TRIANGLES, gpu.count, gl.UNSIGNED_INT, 0);
   set(gpu.dot);
-  gl.uniform1f(gpu.dot.u.uSize, Math.min(26, (podMode ? 8 : 3.1) * Math.pow(v.zoom, 0.62)) * v.dpr);
+  gl.uniform1f(
+    gpu.dot.u.uSize,
+    Math.min(
+      26,
+      (podMode ? 8 * Math.min(1, Math.sqrt(700 / commits.length)) : 3.1) * Math.pow(v.zoom, 0.62),
+    ) * v.dpr,
+  );
   gl.uniform1f(gpu.dot.u.uGain, Math.min(1.1, 0.5 * Math.pow(v.zoom, 0.3)));
   gl.bindVertexArray(gpu.pa);
   gl.drawArrays(gl.POINTS, 0, gpu.points);

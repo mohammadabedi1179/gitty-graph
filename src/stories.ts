@@ -12,6 +12,7 @@ import {
   homeOf,
   idsOfBranch,
   isBot,
+  isFolded,
   lastTime,
   lines,
   nest,
@@ -150,7 +151,12 @@ function branchStories(): Story[] {
       zoom: 1,
     });
   const by = (o: Line['o']) => lines.map((_, k) => k).filter((k) => lines[k].o === o),
-    name = (ks: number[]) => ks.map((k) => branches[homeOf[k]].n).join(' and '),
+    name = (ks: number[]) => {
+      const names = [...new Set(ks.map((k) => (isFolded(k) ? lines[k].n : branches[homeOf[k]].n)))];
+      return names.length > 3
+        ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+        : names.join(' and ');
+    },
     lost = by(2),
     open = by(1);
   if (lost.length)
@@ -210,7 +216,9 @@ function branchStories(): Story[] {
       });
   }
   m.unshift(...infoStories());
-  const big = [...people.names.keys()].sort((a, b) => people.count[b] - people.count[a])[1];
+  const big = [...people.names.keys()]
+    .filter((a) => !isBot(people.names[a]))
+    .sort((a, b) => people.count[b] - people.count[a])[1];
   if (big !== undefined)
     m.push({
       t: `${people.names[big]}’s part`,

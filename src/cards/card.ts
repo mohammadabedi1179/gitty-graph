@@ -6,7 +6,7 @@ import { showDiff } from './diff';
 import { followFile } from './file';
 import { showClash } from './merge';
 import { saveNote } from './notes';
-import { branches, commits, podMode, repo } from '../history';
+import { branches, commits, podMode, repo, madeOn } from '../history';
 import { moreCardClick } from '../input';
 import { needLive } from '../live';
 import { $, day, escapeHtml, fileName, folderOf, press, sizeText } from '../util';
@@ -14,7 +14,7 @@ import { clearInfo, finish, relight, view } from '../view';
 import { markSeen } from '../visit';
 
 export const commitRow = (i: number, right?: string) =>
-  `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${right ?? `${sizeText(commits[i])}${escapeHtml(branches[commits[i].g].n)}, ${day(commits[i].t)}`}</span></button></li>`;
+  `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${right ?? `${sizeText(commits[i])}${escapeHtml(madeOn(i))}, ${day(commits[i].t)}`}</span></button></li>`;
 
 export function clearSelection() {
   clearInfo();

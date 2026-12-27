@@ -1,6 +1,6 @@
 import { colAt, dimColor, mixColor } from '../color';
 import { TAU, bezier, mainId, placeCommit, setBody, spots } from './shared';
-import { birthOf, branches, commits } from '../history';
+import { birthOf, branches, bulk, commits } from '../history';
 import { clamp01, hash } from '../util';
 import type { Form, Point } from '../types';
 
@@ -8,7 +8,7 @@ export const flower: Form = {
   name: 'Flower',
   read: 'Petals open clockwise in the order the branches began, longer for more work. Threads across the heart tie each branch to its parent.',
   build(strand) {
-    const wt = branches.map((g) => 0.75 + Math.sqrt(g.c.length) * 0.62),
+    const wt = branches.map((g) => 0.75 + Math.sqrt(bulk(g.c.length)) * 0.62),
       sum = wt.reduce((a, b) => a + b, 0),
       X = 1.13,
       r0 = 0.2;
@@ -22,7 +22,7 @@ export const flower: Form = {
       const n = g.c.length,
         a = A[i],
         half = (wt[i] / sum) * Math.PI,
-        L = 0.24 + 0.075 * Math.sqrt(n),
+        L = 0.24 + 0.075 * Math.sqrt(bulk(n)),
         b = birthOf(g),
         end = commits[g.c[n - 1]].at,
         curl = 0.16 * (hash(i + 4) - 0.3);
@@ -35,7 +35,7 @@ export const flower: Form = {
           q = a + lane * wid + curl * u * u;
         return [Math.cos(q) * r * X, Math.sin(q) * r];
       };
-      const th = Math.round(20 + 7 * Math.sqrt(n));
+      const th = Math.round(20 + 7 * Math.sqrt(bulk(n)));
       for (let j = 0; j < th; j++) {
         const lane = (j / (th - 1) - 0.5) * 2,
           pts = [],

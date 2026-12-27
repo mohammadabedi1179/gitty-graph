@@ -1,7 +1,7 @@
 // Follow one file through history.
 import { flyTo } from '../camera';
 import { fileRow, showCard } from './card';
-import { branches, commits, fileCommits, people, repo } from '../history';
+import { commits, fileCommits, people, repo, madeOn } from '../history';
 import { day, escapeHtml, fileName, folderOf, generatedFile, plural, plusMinus } from '../util';
 import { clearInfo, finish, view } from '../view';
 
@@ -43,7 +43,7 @@ export function followFile(f: number) {
      .slice(0, 30)
      .map((i) => {
        const x = commits[i].f!.find((x) => x[0] === f)!;
-       return `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${plusMinus(x[1], x[2])}, ${escapeHtml(branches[commits[i].g].n)}, ${day(commits[i].t)}</span></button></li>`;
+       return `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${plusMinus(x[1], x[2])}, ${escapeHtml(madeOn(i))}, ${day(commits[i].t)}</span></button></li>`;
      })
      .join('')}</ol>`);
 }

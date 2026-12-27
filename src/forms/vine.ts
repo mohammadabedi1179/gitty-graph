@@ -1,6 +1,6 @@
 import { colAt, mixColor } from '../color';
 import { TAU, ageOf, bezier, mainId, placeCommit, setBody, settle, spots } from './shared';
-import { birthOf, branches, commits, magnitude } from '../history';
+import { birthOf, branches, bulk, commits, magnitude, threadsPer } from '../history';
 import { clamp01 } from '../util';
 import type { Branch, Form, Point } from '../types';
 
@@ -8,7 +8,7 @@ export const vine: Form = {
   name: 'Vine',
   read: 'Each scroll is a branch, curling off the one it grew from. Every leaf is a commit, oldest at the outside.',
   build(strand) {
-    const R = branches.map((g) => 0.062 + 0.031 * Math.sqrt(g.c.length)),
+    const R = branches.map((g) => 0.062 + 0.031 * Math.sqrt(bulk(g.c.length))),
       P = settle(R, {
         tx: (g) => -1 + 2 * ageOf(g),
         ty: (g) => Math.sin(ageOf(g) * TAU * 1.3) * 0.45,
@@ -23,7 +23,7 @@ export const vine: Form = {
         root = g.from < 0 || g.from === i,
         b = birthOf(g),
         end = commits[g.c[n - 1]].at,
-        turns = 0.95 + 0.16 * Math.sqrt(n);
+        turns = 0.95 + 0.16 * Math.sqrt(bulk(n));
       const pp = root ? [x - r * 1.25, y + r * 2.1] : P[g.from],
         a0 = Math.atan2(pp[1] - y, pp[0] - x) + spin * 1.15,
         at = (u: number): Point => {
@@ -42,15 +42,15 @@ export const vine: Form = {
         s = root ? pp : [pp[0] + Math.cos(sa) * pr, pp[1] + Math.sin(sa) * pr],
         st = root ? [-0.25, -0.97] : [-Math.sin(sa) * ps, Math.cos(sa) * ps],
         D0 = Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.45;
-      const th = Math.round(7 + 3.2 * Math.sqrt(n)),
+      const th = Math.round(7 + 3.2 * Math.sqrt(bulk(n))),
         from = root ? g.rgb : branches[g.from].rgb,
-        wide = 0.006 + 0.0032 * Math.sqrt(n);
+        wide = 0.006 + 0.0032 * Math.sqrt(bulk(n));
       for (let j = 0; j < th; j++) {
         const f = (j / (th - 1) - 0.5) * 2,
           pts = [],
           cols = [],
           K = 26,
-          M2 = Math.round(60 + n * 3);
+          M2 = Math.round(60 + bulk(n) * 3);
         const base = (u: number): Point =>
           u < 0
             ? bezier(
@@ -101,8 +101,9 @@ export const vine: Form = {
           fl = Math.hypot(fx, fy),
           ax = fx / fl,
           ay = fy / fl;
-        for (let j = 0; j < 7; j++) {
-          const lane = (j / 6 - 0.5) * 2,
+        const leaf = threadsPer(7, 2);
+        for (let j = 0; j < leaf; j++) {
+          const lane = (j / (leaf - 1) - 0.5) * 2,
             pts = [];
           for (let i2 = 0; i2 <= 12; i2++) {
             const v = i2 / 12,

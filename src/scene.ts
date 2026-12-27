@@ -14,6 +14,7 @@ import {
   idCount,
   lastTime,
   lines,
+  longHistory,
   people,
   podMode,
   pods,
@@ -27,11 +28,13 @@ import { finish, syncBar, view } from './view';
 import type { Outline } from './types';
 
 export function nearestCommit(mx: number, my: number) {
+  const only = view.file >= 0 ? new Set(fileCommits(view.file)) : null;
   let best = -1,
-    d = (camera.z > 2 ? 12 : 7) ** 2;
+    // a big history is so dense that a wide reach would leave no room to pick a branch
+    d = (camera.z > 2 ? 12 : 7 * Math.min(1, Math.sqrt(700 / commits.length))) ** 2;
   for (let i = 0; i < commits.length; i++) {
     const c = commits[i];
-    if (c.at > view.now || (view.file >= 0 && !fileCommits(view.file).includes(i))) continue;
+    if (c.at > view.now || (only && !only.has(i))) continue;
     sway(c.x, c.y, c.off, view.t, swayed);
     const p = toScreen(swayed[0], swayed[1]),
       q = (p[0] - mx) ** 2 + (p[1] - my) ** 2;
@@ -152,10 +155,11 @@ export function prepare() {
       samples[q.id] = p;
     });
   if (podMode) {
-    const a = new Date(firstTime * 1000);
+    const a = new Date(firstTime * 1000),
+      years = longHistory();
     let lastS = 0;
     for (let i = 1; i < 240; i++) {
-      const t = Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + i, 1) / 1000;
+      const t = Date.UTC(a.getUTCFullYear() + (years ? i : 0), years ? 0 : a.getUTCMonth() + i, 1) / 1000;
       if (t > lastTime) break;
       const c = lines[0].c.find((c) => commits[c].t >= t);
       if (c === undefined) break;
@@ -163,7 +167,9 @@ export function prepare() {
       if (s - lastS > 0.03) {
         yearMarks.push([
           s,
-          new Date(commits[c].t * 1000).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }),
+          years
+            ? String(new Date(t * 1000).getUTCFullYear())
+            : new Date(commits[c].t * 1000).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }),
         ]);
         lastS = s;
       }
@@ -187,13 +193,7 @@ export function prepare() {
     $('sub').textContent =
       `${number(commits.length)} commits, grown from the center outward. Each pod is a branch. Loops left the main line, and most came back.`;
     document.documentElement.toggleAttribute('data-pods', true);
-    $('people').setAttribute('aria-label', 'Branches');
-    $('people').innerHTML = branches
-      .map(
-        (g) =>
-          `<button type="button" data-a="${g.i}" aria-pressed="false"><i style="background:rgb(${g.base.map((v) => Math.round(v * 255))})"></i>${escapeHtml(g.n)}</button>`,
-      )
-      .join('');
+    legend();
   }
   listStories();
   if (podMode) {

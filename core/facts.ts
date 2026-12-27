@@ -3,11 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ClashPair, Facts, Live, RawHistory } from '../src/types';
-import { type Git, inTurns, linesOf, RunError, splitOnce } from './git';
+import { type Git, inTurns, KEEP, linesOf, RunError, splitOnce } from './git';
 import { numstat } from './history';
-
-/** Branches that are never offered for deletion. */
-export const KEEP = ['main', 'master', 'develop', 'dev'];
 
 /** Which branches are finished, and which would clash if merged today. */
 export async function forecast(git: Git, main: string, data: RawHistory): Promise<Live['health']> {

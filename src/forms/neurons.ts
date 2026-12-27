@@ -1,6 +1,6 @@
 import { mixColor } from '../color';
 import { TAU, ageOf, bezier, mainId, placeCommit, setBody, settle, spots } from './shared';
-import { birthOf, branches, commits, magnitude } from '../history';
+import { birthOf, branches, bulk, commits, magnitude, threadsPer } from '../history';
 import { clamp01, hash } from '../util';
 import type { Form } from '../types';
 
@@ -8,7 +8,7 @@ export const neurons: Form = {
   name: 'Neurons',
   read: 'Each cell is a branch, sized by its work. Every dendrite is a commit, and signals run from each branch to the ones it led to.',
   build(strand) {
-    const R = branches.map((g) => 0.088 + 0.021 * Math.sqrt(g.c.length)),
+    const R = branches.map((g) => 0.088 + 0.021 * Math.sqrt(bulk(g.c.length))),
       P = settle(R, {
         tx: (g) => -0.95 + 1.9 * ageOf(g),
         ty: (g) => Math.sin(ageOf(g) * TAU) * 0.5,
@@ -17,10 +17,10 @@ export const neurons: Form = {
     branches.forEach((g, i) => {
       const n = g.c.length,
         [x, y] = P[i],
-        rs = 0.018 + 0.0082 * Math.sqrt(n),
+        rs = 0.018 + 0.0082 * Math.sqrt(bulk(n)),
         b = birthOf(g),
         kids = g.kids.map((k) => Math.atan2(P[k][1] - y, P[k][0] - x));
-      for (let j = 0; j < 22 + n * 0.5; j++) {
+      for (let j = 0; j < 22 + bulk(n) * 0.5; j++) {
         const rr = rs * (0.35 + 0.65 * Math.sqrt(hash(j + i * 9))),
           ph = hash(j * 3 + i) * TAU,
           pts = [];
@@ -69,7 +69,7 @@ export const neurons: Form = {
         const len = (R[i] - rs) * (0.42 + 0.58 * magnitude(commits[c])),
           cu = (hash(c + 7) - 0.5) * 1.1,
           tip = [];
-        for (let j = 0; j < 4; j++) {
+        for (let j = 0; j < threadsPer(4, 2); j++) {
           const pts = [],
             fork = (j - 1.5) * 0.3;
           for (let q = 0; q <= 18; q++) {

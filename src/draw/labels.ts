@@ -1,12 +1,12 @@
 // Names on the picture.
-import { camera, dpr, height, pen, phone, swayed, toScreen, unit, width } from '../camera';
+import { camera, dpr, height, pen, phone, spotOf, swayed, toScreen, unit, width } from '../camera';
 import { drawOverlay } from './overlay';
 import { marksAt, spots } from '../forms/shared';
 import { offset, place, sway } from '../geometry';
 import { gpu } from '../gpu';
-import { birthOf, branches, commits, homeOf, lines, podMode, pods } from '../history';
+import { birthOf, branches, commits, homeOf, isFolded, lines, podMode, pods } from '../history';
 import { yearMarks } from '../scene';
-import { $ } from '../util';
+import { $, last } from '../util';
 import { view } from '../view';
 import type { Point, PutLabel } from '../types';
 
@@ -127,7 +127,8 @@ const branchLabelSpot = (id: number): Point => {
 };
 
 function podLabels(put: PutLabel, ink: string, ink2: string) {
-  const focus = view.hover > 0 ? homeOf[view.hover] : view.pick,
+  const small = view.line > 0 ? view.line : isFolded(view.hover) ? view.hover : 0,
+    focus = small ? -1 : view.hover > 0 ? homeOf[view.hover] : view.pick,
     start = (id: number) =>
       branches[homeOf[id]].inner
         ? birthOf(branches[homeOf[id]])
@@ -147,6 +148,10 @@ function podLabels(put: PutLabel, ink: string, ink2: string) {
       true,
     );
   }
+  if (small) {
+    const p = view.form ? spotOf(last(lines[small].c)) : branchLabelSpot(small);
+    put(lines[small].n, Math.max(150, Math.min(width - 150, p[0])), p[1] - 10, 19, ink, true, true);
+  }
   const items: { id: number; i: number; j: number; n: number }[] = [];
   branches.forEach((g, i) => {
     const list =
@@ -157,7 +162,7 @@ function podLabels(put: PutLabel, ink: string, ink2: string) {
               (b >= lines.length ? pods[b - lines.length].c.length : lines[b].c.length) -
               (a >= lines.length ? pods[a - lines.length].c.length : lines[a].c.length),
           );
-    if (view.form) list.length = 1;
+    if (view.form || (i !== focus && camera.z < 1.7)) list.length = 1;
     list.forEach((id, j) => items.push({ id, i, j, n: g.c.length }));
   });
   items.sort((a, b) => +(b.i === focus) - +(a.i === focus) || a.j - b.j || b.n - a.n);
@@ -165,10 +170,11 @@ function podLabels(put: PutLabel, ink: string, ink2: string) {
     if ((view.form ? birthOf(branches[q.i]) : start(q.id)) > view.now) continue;
     const lit = !view.set || gpu.goal[q.id];
     if (!lit) continue;
-    if (q.j && q.i !== focus && camera.z < 1.7) continue;
+    const own = isFolded(q.id);
+    if (q.id === small || (own && camera.z < 1.7)) continue;
     const p = branchLabelSpot(q.id);
     put(
-      branches[q.i].n,
+      own ? lines[q.id].n.slice(0, 34) : branches[q.i].n,
       p[0],
       p[1] + 5,
       q.i === focus && !q.j ? 19 : 14,
@@ -195,6 +201,7 @@ function podLabels(put: PutLabel, ink: string, ink2: string) {
       if (c.at > view.now || (view.set && !gpu.goal[c.id])) return;
       sway(c.x, c.y, c.off, view.t, swayed);
       const p = toScreen(swayed[0], swayed[1]);
+      if (p[0] < -50 || p[0] > width + 50 || p[1] < -20 || p[1] > height) return;
       put(c.s.length > 44 ? c.s.slice(0, 42) + '…' : c.s, p[0], p[1] + 20, 13, ink2);
     });
   }

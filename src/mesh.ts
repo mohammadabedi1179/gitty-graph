@@ -1,9 +1,62 @@
 // Builds the threads and commit lights for the graphics card.
 import { colAt, colorOf, tint } from './color';
 import { bump, offset, place } from './geometry';
-import { branches, commits, lineAt, lines, magnitude, people, podMode, pods, repo, turns } from './history';
+import {
+  branches,
+  bulk,
+  commits,
+  lineAt,
+  lines,
+  magnitude,
+  people,
+  podMode,
+  pods,
+  repo,
+  threadsPer,
+  turns,
+} from './history';
 import { hash, smoothstep } from './util';
 import type { Color, Form, Mesh, Pod, Strand } from './types';
+
+/**
+ * Where thousands of threads cross, their light adds up to plain white. This measures how much falls on each
+ * small patch of the picture and dims the threads there, so colours survive in histories of any size.
+ */
+function evenLight(V: number[]) {
+  // The most a patch may collect. Large histories fill wide areas, which glare sooner than single spots.
+  const most = 1900 * Math.min(1, Math.pow(250 / commits.length, 0.45)),
+    cell = 0.03,
+    wide = 128, // patches across, centred on the picture
+    light = new Float64Array(wide * wide),
+    patch = (i: number) => {
+      const x = Math.floor(V[i] / cell) + wide / 2,
+        y = Math.floor(V[i + 1] / cell) + wide / 2;
+      return x < 0 || y < 0 || x >= wide || y >= wide ? -1 : y * wide + x;
+    },
+    glow = (i: number) => V[i + 9] >>> 24;
+  // Ten numbers a corner, two corners a point. The next point belongs to the same thread if u grew.
+  for (let i = 0; i + 20 < V.length; i += 20) {
+    const p = patch(i);
+    if (p < 0 || V[i + 26] <= V[i + 6]) continue;
+    light[p] += (Math.hypot(V[i + 20] - V[i], V[i + 21] - V[i + 1]) * glow(i)) / 255 / (cell * cell);
+  }
+  // Blend between patches, so no edges show.
+  const at = (x: number, y: number) => light[Math.min(wide - 1, y) * wide + Math.min(wide - 1, x)];
+  for (let i = 0; i < V.length; i += 10) {
+    const x = Math.max(0, Math.min(wide - 1, V[i] / cell + wide / 2 - 0.5)),
+      y = Math.max(0, Math.min(wide - 1, V[i + 1] / cell + wide / 2 - 0.5)),
+      x0 = Math.floor(x),
+      y0 = Math.floor(y),
+      fx = x - x0,
+      fy = y - y0,
+      sum =
+        (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) +
+        (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+    if (sum <= most) continue;
+    const dim = Math.max(1, Math.round(glow(i) * Math.pow(most / sum, 0.9)));
+    V[i + 9] = ((V[i + 9] & 0xffffff) | (dim << 24)) >>> 0;
+  }
+}
 
 // Ribbons: x,y, normal, side, born, u, offset, branch, packed colour
 export function buildMesh(form?: Form | null): Mesh {
@@ -39,7 +92,7 @@ export function buildMesh(form?: Form | null): Mesh {
   else if (podMode)
     for (const q of pods) {
       const len = q.s1 - q.s0,
-        n = Math.round(18 + 6 * Math.sqrt(q.c.length)),
+        n = Math.round(18 + 6 * Math.sqrt(bulk(q.c.length))),
         m = Math.round(Math.max(30, len * 2200)),
         j0 = pods.indexOf(q),
         pr = pods[j0 - 1],
@@ -94,7 +147,9 @@ export function buildMesh(form?: Form | null): Mesh {
       const b = lines[k],
         L = b.s1 - b.s0,
         cnt = Math.round(
-          podMode ? 6 + Math.sqrt(b.c.length) * 3 : Math.min(16, 2 + Math.sqrt(b.c.length) * 1.4),
+          podMode
+            ? threadsPer(6 + Math.sqrt(bulk(b.c.length)) * 3, 4)
+            : Math.min(16, 2 + Math.sqrt(b.c.length) * 1.4),
         ),
         m = Math.round(Math.max(14, Math.min(260, L * (podMode ? 3000 : 1500))));
       const own = b.c.map((c) => tint(commits[c]));
@@ -142,6 +197,7 @@ export function buildMesh(form?: Form | null): Mesh {
           strand(k, pts, [tint(commits[mm])], 0.6);
         }
     }
+  if (podMode) evenLight(V);
   const buf = new ArrayBuffer(V.length * 4),
     F = new Float32Array(buf),
     U = new Uint32Array(buf);

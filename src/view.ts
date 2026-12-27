@@ -1,12 +1,23 @@
 // What is selected, lit and playing right now.
 import { gpu } from './gpu';
-import { commits, fileCommits, homeOf, idsOfBranch, lines, nest, podMode, repo } from './history';
+import {
+  commits,
+  fileCommits,
+  homeOf,
+  idsOfBranch,
+  isFolded,
+  lines,
+  longHistory,
+  nest,
+  podMode,
+  repo,
+} from './history';
 import { stories } from './stories';
 import type { Lens, Marks } from './types';
 import { $, reducedMotion } from './util';
 
 export function clearInfo() {
-  view.commit = view.file = -1;
+  view.commit = view.file = view.line = -1;
   view.clash = view.marks = view.link = null;
 }
 
@@ -16,6 +27,7 @@ interface View {
   /** commit under the pointer */ hoverC: number;
   commit: number;
   file: number;
+  /** a small branch that is shown on its own */ line: number;
   /** two branches that clash, or the finished ones */ clash: number[] | null;
   /** files in conflict; -1 when not showing a clash */ clashN: number;
   marks: Marks | null;
@@ -41,6 +53,7 @@ export const view: View = {
   hoverC: -1,
   commit: -1,
   file: -1,
+  line: -1,
   clash: null,
   clashN: -1,
   marks: null,
@@ -75,8 +88,10 @@ export function relight() {
   if (podMode) {
     if (view.marks) return setLight([...new Set(view.marks.list.map((i) => commits[i].id))], 75);
     if (view.file >= 0) return setLight([...new Set(fileCommits(view.file).map((i) => commits[i].id))], 75);
+    if (view.line > 0) return setLight([view.line]);
     if (view.clash) return setLight(view.clash.flatMap(idsOfBranch));
-    if (view.hover > 0) return setLight(idsOfBranch(homeOf[view.hover]));
+    if (view.hover > 0)
+      return setLight(isFolded(view.hover) ? [view.hover] : idsOfBranch(homeOf[view.hover]));
     if (view.pick >= 0) return setLight(idsOfBranch(view.pick));
     const m = view.moment >= 0 ? (stories[view.moment].b ?? null) : null;
     return setLight(
@@ -115,6 +130,9 @@ export function syncBar() {
   $('play').textContent = view.play ? 'Pause' : view.now >= 1 ? 'Regrow' : 'Grow';
   $('time').value = String(view.now);
   $('year').textContent = podMode
-    ? new Date(repo.T(view.now) * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    ? new Date(repo.T(view.now) * 1000).toLocaleDateString('en-US', {
+        month: 'short',
+        ...(longHistory() ? { year: 'numeric' } : { day: 'numeric' }),
+      })
     : String(new Date(repo.T(view.now) * 1000).getUTCFullYear());
 }

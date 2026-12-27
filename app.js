@@ -87,6 +87,10 @@
   var pods = [];
   var homeOf = [];
   var magnitude = (c) => c.lines === void 0 ? 0.35 : Math.min(1, Math.log10(1 + c.lines) / 3.6);
+  var room = 1;
+  var soft = (n) => n <= 150 ? n : 150 * Math.pow(n / 150, 0.3);
+  var bulk = (n) => soft(n) * room;
+  var threadsPer = (threads, least = 1) => Math.max(least, Math.round(threads * Math.min(1, 700 / commits.length)));
   var repo;
   var commits;
   var lines;
@@ -118,7 +122,7 @@
     commits.forEach((c) => count[c.a]++);
     const top = names.map((_, i) => i).filter((i) => !isBot(names[i])).sort((a, b) => count[b] - count[a]).slice(0, 6);
     people = { names, count, top, slot: names.map((_, i) => top.indexOf(i)) };
-    podMode = (d.homes || []).length > 1;
+    podMode = !!d.homes?.length;
     if (podMode) return loadPods(d);
     const ts = commits.map((c) => c.t).sort((a, b) => a - b);
     repo.S = (t) => {
@@ -170,8 +174,8 @@
         }
         b.depth = b.p ? lines[b.p].depth + 1 : 1;
         b.dir = b.p ? lines[b.p].dir : b.m.length > 1 ? -1 : 1;
-        const len = (b.s1 - b.s0) * turns * 2 * Math.PI * 0.6, room = ringGap * (b.dir > 0 ? 0.6 : 0.33) * Math.pow(0.5, b.depth - 1);
-        b.h = b.dir * room * (1 - Math.exp(-len * (1.25 + 0.9 * hash(k + 9)) / room)) * (0.72 + 0.28 * hash(k + 3));
+        const len = (b.s1 - b.s0) * turns * 2 * Math.PI * 0.6, room2 = ringGap * (b.dir > 0 ? 0.6 : 0.33) * Math.pow(0.5, b.depth - 1);
+        b.h = b.dir * room2 * (1 - Math.exp(-len * (1.25 + 0.9 * hash(k + 9)) / room2)) * (0.72 + 0.28 * hash(k + 3));
         b.skew = 0.72 + 0.5 * hash(k + 5);
       } else {
         b.s0 = 0;
@@ -205,6 +209,7 @@
     });
     commits.forEach((c, i) => branches[c.g].c.push(i));
     commits.forEach((c) => c.rgb = branches[c.g].rgb);
+    room = Math.min(1, 900 / branches.reduce((sum, g) => sum + soft(g.c.length), 0));
     nest = lines.map(() => []);
     lines.forEach((b, k) => k && nest[b.p].push(k));
     hits = lines.map(() => []);
@@ -240,8 +245,9 @@
     repo.T = (s) => {
       let v = firstTime;
       for (const i of seq) {
-        if (commits[i].at > s) break;
-        v = commits[i].t;
+        const c = commits[i];
+        if (c.at <= s) v = c.t;
+        else if (!c.b) break;
       }
       return v;
     };
@@ -254,7 +260,12 @@
       q.s0 = p ? (commits[p.c[p.c.length - 1]].at + a) / 2 : 0;
       q.s1 = n ? (z + commits[n.c[0]].at) / 2 : 1;
       q.id = lines.length + j;
-      q.w = Math.min(0.1, 0.016 + 0.0125 * Math.sqrt(q.c.length), (q.s1 - q.s0) * turns * 2.2);
+      q.w = Math.min(
+        0.1,
+        0.016 + 0.0125 * Math.sqrt(bulk(q.c.length)),
+        (q.s1 - q.s0) * turns * 2.2,
+        ringGap * 0.3
+      );
       q.c.forEach((c) => commits[c].id = q.id);
       homeOf[q.id] = q.g;
     });
@@ -267,9 +278,10 @@
       const used = [];
       const list = nest[k].map((j) => {
         const b = lines[j];
-        b.s0 = commits[b.f].b === k || k === 0 ? commits[b.f].at : lines[k].s0;
-        const last2 = commits[b.c[b.c.length - 1]].at, min = 0.02 + 6e-3 * b.c.length;
-        b.s1 = b.o ? Math.max(last2 + 8e-3, b.s0 + min) : commits[b.m[b.m.length - 1]].at;
+        const fork = b.f === null ? null : commits[b.f];
+        b.s0 = !fork ? Math.max(lines[k].s0, commits[b.c[0]].at - 0.01) : fork.b === k || k === 0 ? fork.at : lines[k].s0;
+        const last2 = commits[b.c[b.c.length - 1]].at, min = Math.min(0.3, 0.02 + 6e-3 * b.c.length);
+        b.s1 = b.o ? Math.max(last2 + 8e-3, Math.min(b.s0 + min, 1.08)) : commits[b.m[b.m.length - 1]].at;
         if (k) b.s1 = Math.min(b.s1, lines[k].s1);
         b.s1 = Math.max(b.s1, b.s0 + 0.01);
         return j;
@@ -281,8 +293,8 @@
         used.push({ r, a: b.s0, z: b.s1 });
         b.depth = lines[k].depth + 1;
         b.dir = k ? lines[k].dir : r % 3 === 1 ? -1 : 1;
-        const lane = k ? 1 : [1, 1, 0.66, 0.36, 0.62, 0.2][r] || 0.5, room = ringGap * (b.dir > 0 ? 0.6 : 0.4) * (k ? 0.32 : 1), len = (b.s1 - b.s0) * turns * 2 * Math.PI * 0.7;
-        b.h = b.dir * Math.min(room * lane, len * 1.1);
+        const lane = k ? 1 : [1, 1, 0.66, 0.36, 0.62, 0.2][r] || 0.5, room2 = ringGap * (b.dir > 0 ? 0.6 : 0.4) * (k ? 0.32 : 1), len = (b.s1 - b.s0) * turns * 2 * Math.PI * 0.7;
+        b.h = b.dir * Math.min(room2 * lane, len * 1.1);
         b.skew = 0.8 + 0.35 * hash(j);
         const n = {};
         b.c.forEach((c) => n[commits[c].g] = (n[commits[c].g] || 0) + 1);
@@ -312,6 +324,7 @@
     });
     branches.forEach((g) => g.from >= 0 && g.from !== g.i && branches[g.from].kids.push(g.i));
   }
+  var longHistory = () => lastTime - firstTime > 3 * 365 * 86400;
   var lineAt = (k, t) => repo.at(k, t);
   var birthOf = (g) => commits[g.c[0]].at;
   var byHash = /* @__PURE__ */ new Map();
@@ -320,6 +333,11 @@
     f,
     c: commits.map((_, i) => i).filter((i) => commits[i].f && commits[i].f.some((x) => x[0] === f)).sort((a, b) => commits[a].at - commits[b].at)
   }).c;
+  var isFolded = (id) => !!repo.folded && id > 0 && id < lines.length && lines[id].n !== branches[homeOf[id]].n;
+  var madeOn = (commit) => {
+    const { id, g } = commits[commit];
+    return isFolded(id) ? lines[id].n : branches[g].n;
+  };
   var branchNamed = (n) => branches.findIndex((g) => g.n === n);
   var indexHashes = () => byHash = new Map(commits.map((c, i) => [c.h, i]));
   var idCount = () => podMode ? homeOf.length : lines.length;
@@ -536,7 +554,13 @@
     gl.bindVertexArray(gpu.va);
     gl.drawElements(gl.TRIANGLES, gpu.count, gl.UNSIGNED_INT, 0);
     set(gpu.dot);
-    gl.uniform1f(gpu.dot.u.uSize, Math.min(26, (podMode ? 8 : 3.1) * Math.pow(v.zoom, 0.62)) * v.dpr);
+    gl.uniform1f(
+      gpu.dot.u.uSize,
+      Math.min(
+        26,
+        (podMode ? 8 * Math.min(1, Math.sqrt(700 / commits.length)) : 3.1) * Math.pow(v.zoom, 0.62)
+      ) * v.dpr
+    );
     gl.uniform1f(gpu.dot.u.uGain, Math.min(1.1, 0.5 * Math.pow(v.zoom, 0.3)));
     gl.bindVertexArray(gpu.pa);
     gl.drawArrays(gl.POINTS, 0, gpu.points);
@@ -685,7 +709,7 @@
    ${pals.length ? `<p>Usually changes together with:</p><ol style="margin-top:0">${pals.map(([q, n]) => fileRow(repo.paths[q], `data-file="${q}"`, `<span class="pm">${n} times</span>`)).join("")}</ol>` : ""}
    <p>Its path, newest first:</p><ol style="margin-top:0">${[...cs].reverse().slice(0, 30).map((i) => {
       const x = commits[i].f.find((x2) => x2[0] === f);
-      return `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${plusMinus(x[1], x[2])}, ${escapeHtml(branches[commits[i].g].n)}, ${day(commits[i].t)}</span></button></li>`;
+      return `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${plusMinus(x[1], x[2])}, ${escapeHtml(madeOn(i))}, ${day(commits[i].t)}</span></button></li>`;
     }).join("")}</ol>`);
   }
   function findFile(v) {
@@ -1032,7 +1056,7 @@
       };
       for (const q of pods) {
         const g = branches[q.g];
-        veil(g, q.id, q.s0, q.s1, () => 0, 0.3 + 0.055 * Math.sqrt(q.c.length), 0.52, q.c);
+        veil(g, q.id, q.s0, q.s1, () => 0, 0.3 + 0.055 * Math.sqrt(bulk(q.c.length)), 0.52, q.c);
         q.c.forEach(
           (c) => placeCommit(c, X(commits[c].at) + 0.012 * Math.sin(commits[c].at * 60), Y(commits[c].at, 0), 0.05)
         );
@@ -1045,7 +1069,7 @@
           b.s0,
           b.s1,
           (s) => offset(k, s),
-          0.12 + 0.035 * Math.sqrt(b.c.length),
+          0.12 + 0.035 * Math.sqrt(bulk(b.c.length)),
           b.o === 2 ? 0.36 : 0.6,
           b.c
         );
@@ -1110,7 +1134,7 @@
     name: "Flower",
     read: "Petals open clockwise in the order the branches began, longer for more work. Threads across the heart tie each branch to its parent.",
     build(strand) {
-      const wt = branches.map((g) => 0.75 + Math.sqrt(g.c.length) * 0.62), sum = wt.reduce((a, b) => a + b, 0), X = 1.13, r0 = 0.2;
+      const wt = branches.map((g) => 0.75 + Math.sqrt(bulk(g.c.length)) * 0.62), sum = wt.reduce((a, b) => a + b, 0), X = 1.13, r0 = 0.2;
       let acc = 0;
       const A = wt.map((w) => {
         const a = (acc + w / 2) / sum * TAU - Math.PI / 2;
@@ -1118,12 +1142,12 @@
         return a;
       });
       branches.forEach((g, i) => {
-        const n = g.c.length, a = A[i], half = wt[i] / sum * Math.PI, L = 0.24 + 0.075 * Math.sqrt(n), b = birthOf(g), end = commits[g.c[n - 1]].at, curl = 0.16 * (hash(i + 4) - 0.3);
+        const n = g.c.length, a = A[i], half = wt[i] / sum * Math.PI, L = 0.24 + 0.075 * Math.sqrt(bulk(n)), b = birthOf(g), end = commits[g.c[n - 1]].at, curl = 0.16 * (hash(i + 4) - 0.3);
         const at = (u, lane) => {
           const r = r0 + L * u, wid = Math.min(half * 1.5, 0.62) * (0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.72))) * Math.pow(Math.max(0, 1 - Math.pow(u, 3.2)), 0.62), q = a + lane * wid + curl * u * u;
           return [Math.cos(q) * r * X, Math.sin(q) * r];
         };
-        const th = Math.round(20 + 7 * Math.sqrt(n));
+        const th = Math.round(20 + 7 * Math.sqrt(bulk(n)));
         for (let j = 0; j < th; j++) {
           const lane = (j / (th - 1) - 0.5) * 2, pts = [], cols = [];
           for (let q = 0; q <= 52; q++) {
@@ -1179,7 +1203,7 @@
     name: "Jellyfish",
     read: "Each creature is a branch and each tentacle is a commit. They rise from oldest to newest, tethered to the branch they came from.",
     build(strand) {
-      const R = branches.map((g) => 0.085 + 0.025 * Math.sqrt(g.c.length)), P = settle(R, {
+      const R = branches.map((g) => 0.085 + 0.025 * Math.sqrt(bulk(g.c.length))), P = settle(R, {
         tx: (g) => -0.85 + 1.7 * ageOf(g) + (g.i % 2 ? 0.12 : -0.12),
         ty: (g) => 0.42 - 0.95 * ageOf(g) + (g.i % 3 - 1) * 0.22,
         gap: 0.04,
@@ -1187,8 +1211,8 @@
         pull: 0.03
       });
       branches.forEach((g, i) => {
-        const n = g.c.length, [x, y0] = P[i], r = 0.034 + 0.0165 * Math.sqrt(n), y = y0 - R[i] * 0.25, b = birthOf(g), tilt = (hash(i + 6) - 0.5) * 0.5, ct = Math.cos(tilt), sn = Math.sin(tilt), rot = (px, py) => [x + px * ct - py * sn, y + px * sn + py * ct];
-        const th = Math.round(26 + 6 * Math.sqrt(n));
+        const n = g.c.length, [x, y0] = P[i], r = 0.034 + 0.0165 * Math.sqrt(bulk(n)), y = y0 - R[i] * 0.25, b = birthOf(g), tilt = (hash(i + 6) - 0.5) * 0.5, ct = Math.cos(tilt), sn = Math.sin(tilt), rot = (px, py) => [x + px * ct - py * sn, y + px * sn + py * ct];
+        const th = Math.round(26 + 6 * Math.sqrt(bulk(n)));
         for (let j = 0; j < th; j++) {
           const l = Math.cos(j / th * Math.PI * 2 + 0.1), pts = [], cols = [];
           for (let q = 0; q <= 22; q++) {
@@ -1217,7 +1241,7 @@
           }
           strand(mainId(g), pts, [g.rgb], 0.7);
         }
-        for (let j = 0; j < 5 + Math.sqrt(n); j++) {
+        for (let j = 0; j < 5 + Math.sqrt(bulk(n)); j++) {
           const pts = [], cols = [], l = (hash(j + i * 5) - 0.5) * 0.7, L = r * (1.3 + hash(j) * 1.1);
           for (let q = 0; q <= 26; q++) {
             const u = q / 26;
@@ -1231,9 +1255,9 @@
           strand(mainId(g), pts, cols, 0.8);
         }
         g.c.forEach((c, k) => {
-          const l = n === 1 ? 0 : (k / (n - 1) - 0.5) * 1.86, L = 0.1 + 0.032 * Math.sqrt(n) + 0.17 * magnitude(commits[c]) - 0.05, ph = hash(c) * 6;
+          const l = n === 1 ? 0 : (k / (n - 1) - 0.5) * 1.86, L = 0.1 + 0.032 * Math.sqrt(bulk(n)) + 0.17 * magnitude(commits[c]) - 0.05, ph = hash(c) * 6;
           let tip = [];
-          for (let j = 0; j < 2; j++) {
+          for (let j = 0; j < threadsPer(2); j++) {
             const pts = [], cols = [];
             for (let q = 0; q <= 30; q++) {
               const u = q / 30;
@@ -1288,14 +1312,14 @@
     name: "Neurons",
     read: "Each cell is a branch, sized by its work. Every dendrite is a commit, and signals run from each branch to the ones it led to.",
     build(strand) {
-      const R = branches.map((g) => 0.088 + 0.021 * Math.sqrt(g.c.length)), P = settle(R, {
+      const R = branches.map((g) => 0.088 + 0.021 * Math.sqrt(bulk(g.c.length))), P = settle(R, {
         tx: (g) => -0.95 + 1.9 * ageOf(g),
         ty: (g) => Math.sin(ageOf(g) * TAU) * 0.5,
         gap: 0.045
       });
       branches.forEach((g, i) => {
-        const n = g.c.length, [x, y] = P[i], rs = 0.018 + 82e-4 * Math.sqrt(n), b = birthOf(g), kids = g.kids.map((k) => Math.atan2(P[k][1] - y, P[k][0] - x));
-        for (let j = 0; j < 22 + n * 0.5; j++) {
+        const n = g.c.length, [x, y] = P[i], rs = 0.018 + 82e-4 * Math.sqrt(bulk(n)), b = birthOf(g), kids = g.kids.map((k) => Math.atan2(P[k][1] - y, P[k][0] - x));
+        for (let j = 0; j < 22 + bulk(n) * 0.5; j++) {
           const rr = rs * (0.35 + 0.65 * Math.sqrt(hash(j + i * 9))), ph = hash(j * 3 + i) * TAU, pts = [];
           for (let q = 0; q <= 36; q++) {
             const a = q / 36 * TAU, w = rr * (1 + 0.16 * Math.sin(3 * a + ph) + 0.08 * Math.sin(5 * a - ph * 2));
@@ -1329,7 +1353,7 @@
             if (Math.abs(d) < 0.16) a += 0.2 * Math.sign(d || 1);
           }
           const len = (R[i] - rs) * (0.42 + 0.58 * magnitude(commits[c])), cu = (hash(c + 7) - 0.5) * 1.1, tip = [];
-          for (let j = 0; j < 4; j++) {
+          for (let j = 0; j < threadsPer(4, 2); j++) {
             const pts = [], fork = (j - 1.5) * 0.3;
             for (let q = 0; q <= 18; q++) {
               const u = q / 18, aa = a + cu * u * u * 0.6 + (u > 0.55 ? fork * (u - 0.55) * (u - 0.55) * 4 : 0), r = rs * 0.7 + (len + rs * 0.3) * u * (j === 1 ? 1 : 0.93 + 0.05 * j), wob = 35e-4 * Math.sin(u * 13 + c + j) * u + (j - 1.5) * 22e-4 * (1 - u);
@@ -1363,21 +1387,21 @@
     name: "Vine",
     read: "Each scroll is a branch, curling off the one it grew from. Every leaf is a commit, oldest at the outside.",
     build(strand) {
-      const R = branches.map((g) => 0.062 + 0.031 * Math.sqrt(g.c.length)), P = settle(R, {
+      const R = branches.map((g) => 0.062 + 0.031 * Math.sqrt(bulk(g.c.length))), P = settle(R, {
         tx: (g) => -1 + 2 * ageOf(g),
         ty: (g) => Math.sin(ageOf(g) * TAU * 1.3) * 0.45,
         gap: 0.05
       }), depth = (g) => g.from < 0 || g.from === g.i ? 0 : 1 + depth(branches[g.from]);
       branches.forEach((g, i) => {
-        const n = g.c.length, r = R[i] * 0.8, [x, y] = P[i], spin = depth(g) % 2 ? 1 : -1, root = g.from < 0 || g.from === i, b = birthOf(g), end = commits[g.c[n - 1]].at, turns2 = 0.95 + 0.16 * Math.sqrt(n);
+        const n = g.c.length, r = R[i] * 0.8, [x, y] = P[i], spin = depth(g) % 2 ? 1 : -1, root = g.from < 0 || g.from === i, b = birthOf(g), end = commits[g.c[n - 1]].at, turns2 = 0.95 + 0.16 * Math.sqrt(bulk(n));
         const pp = root ? [x - r * 1.25, y + r * 2.1] : P[g.from], a0 = Math.atan2(pp[1] - y, pp[0] - x) + spin * 1.15, at = (u) => {
           const q = r * Math.pow(1 - u * 0.93, 0.92), a = a0 + spin * u * turns2 * TAU;
           return [x + Math.cos(a) * q, y + Math.sin(a) * q];
         };
         const e = at(0), e2 = at(4e-3), l = Math.hypot(e2[0] - e[0], e2[1] - e[1]), tan = [(e2[0] - e[0]) / l, (e2[1] - e[1]) / l], pr = root ? 0 : R[i === g.from ? 0 : g.from] * 0.8, dir = Math.atan2(y - pp[1], x - pp[0]), ps = root ? 1 : depth(branches[g.from]) % 2 ? 1 : -1, sa = dir - ps * 1.1, s = root ? pp : [pp[0] + Math.cos(sa) * pr, pp[1] + Math.sin(sa) * pr], st = root ? [-0.25, -0.97] : [-Math.sin(sa) * ps, Math.cos(sa) * ps], D0 = Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.45;
-        const th = Math.round(7 + 3.2 * Math.sqrt(n)), from = root ? g.rgb : branches[g.from].rgb, wide = 6e-3 + 32e-4 * Math.sqrt(n);
+        const th = Math.round(7 + 3.2 * Math.sqrt(bulk(n))), from = root ? g.rgb : branches[g.from].rgb, wide = 6e-3 + 32e-4 * Math.sqrt(bulk(n));
         for (let j = 0; j < th; j++) {
-          const f = (j / (th - 1) - 0.5) * 2, pts = [], cols = [], K = 26, M2 = Math.round(60 + n * 3);
+          const f = (j / (th - 1) - 0.5) * 2, pts = [], cols = [], K = 26, M2 = Math.round(60 + bulk(n) * 3);
           const base = (u) => u < 0 ? bezier(
             s,
             [s[0] + st[0] * D0, s[1] + st[1] * D0],
@@ -1399,8 +1423,9 @@
         }
         g.c.forEach((c, k) => {
           const u = (k + 0.6) / (n + 0.4) * 0.9, p = at(u), q = at(u + 0.01), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, side = k % 2 ? 1 : -1, len = (0.05 + 0.085 * magnitude(commits[c])) * (1 - u * 0.6) * (n < 3 ? 1.2 : 1), nx = -dy / L * side, ny = dx / L * side, fx = dx / L * 0.8 + nx, fy = dy / L * 0.8 + ny, fl = Math.hypot(fx, fy), ax = fx / fl, ay = fy / fl;
-          for (let j = 0; j < 7; j++) {
-            const lane = (j / 6 - 0.5) * 2, pts = [];
+          const leaf = threadsPer(7, 2);
+          for (let j = 0; j < leaf; j++) {
+            const lane = (j / (leaf - 1) - 0.5) * 2, pts = [];
             for (let i2 = 0; i2 <= 12; i2++) {
               const v = i2 / 12, w = len * 0.3 * lane * Math.sin(Math.PI * Math.pow(v, 0.75));
               pts.push([
@@ -1431,6 +1456,24 @@
   var forms = { vine, neurons, flower, jellyfish, aurora };
 
   // src/mesh.ts
+  function evenLight(V) {
+    const most = 1900 * Math.min(1, Math.pow(250 / commits.length, 0.45)), cell = 0.03, wide = 128, light = new Float64Array(wide * wide), patch = (i) => {
+      const x = Math.floor(V[i] / cell) + wide / 2, y = Math.floor(V[i + 1] / cell) + wide / 2;
+      return x < 0 || y < 0 || x >= wide || y >= wide ? -1 : y * wide + x;
+    }, glow = (i) => V[i + 9] >>> 24;
+    for (let i = 0; i + 20 < V.length; i += 20) {
+      const p = patch(i);
+      if (p < 0 || V[i + 26] <= V[i + 6]) continue;
+      light[p] += Math.hypot(V[i + 20] - V[i], V[i + 21] - V[i + 1]) * glow(i) / 255 / (cell * cell);
+    }
+    const at = (x, y) => light[Math.min(wide - 1, y) * wide + Math.min(wide - 1, x)];
+    for (let i = 0; i < V.length; i += 10) {
+      const x = Math.max(0, Math.min(wide - 1, V[i] / cell + wide / 2 - 0.5)), y = Math.max(0, Math.min(wide - 1, V[i + 1] / cell + wide / 2 - 0.5)), x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sum = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+      if (sum <= most) continue;
+      const dim = Math.max(1, Math.round(glow(i) * Math.pow(most / sum, 0.9)));
+      V[i + 9] = (V[i + 9] & 16777215 | dim << 24) >>> 0;
+    }
+  }
   function buildMesh(form) {
     const V = [], I = [], pack = new DataView(new ArrayBuffer(4));
     let n = 0;
@@ -1457,7 +1500,7 @@
     if (form) form.build(strand);
     else if (podMode)
       for (const q of pods) {
-        const len = q.s1 - q.s0, n2 = Math.round(18 + 6 * Math.sqrt(q.c.length)), m = Math.round(Math.max(30, len * 2200)), j0 = pods.indexOf(q), pr = pods[j0 - 1], nx = pods[j0 + 1];
+        const len = q.s1 - q.s0, n2 = Math.round(18 + 6 * Math.sqrt(bulk(q.c.length))), m = Math.round(Math.max(30, len * 2200)), j0 = pods.indexOf(q), pr = pods[j0 - 1], nx = pods[j0 + 1];
         for (let j = 0; j < n2; j++) {
           const ph = j / n2 * 6.283, pts = [], cols = [];
           for (let i = 0; i <= m; i++) {
@@ -1489,7 +1532,7 @@
     if (!form)
       for (let k = 1; k < lines.length; k++) {
         const b = lines[k], L = b.s1 - b.s0, cnt = Math.round(
-          podMode ? 6 + Math.sqrt(b.c.length) * 3 : Math.min(16, 2 + Math.sqrt(b.c.length) * 1.4)
+          podMode ? threadsPer(6 + Math.sqrt(bulk(b.c.length)) * 3, 4) : Math.min(16, 2 + Math.sqrt(b.c.length) * 1.4)
         ), m = Math.round(Math.max(14, Math.min(260, L * (podMode ? 3e3 : 1500))));
         const own = b.c.map((c) => tint(commits[c]));
         for (let j = 0; j < cnt; j++) {
@@ -1516,6 +1559,7 @@
             strand(k, pts, [tint(commits[mm])], 0.6);
           }
       }
+    if (podMode) evenLight(V);
     const buf = new ArrayBuffer(V.length * 4), F = new Float32Array(buf), U = new Uint32Array(buf);
     for (let i = 0; i < V.length; i++) i % 10 === 9 ? U[i] = V[i] : F[i] = V[i];
     const P = new Float32Array(commits.length * 9);
@@ -1614,7 +1658,7 @@
     } else
       el.innerHTML = branches.map(
         (g) => `<button type="button" data-a="${g.i}" aria-pressed="${view.pick === g.i}"><i style="background:${css(g.base)}"></i>${escapeHtml(g.n)}</button>`
-      ).join("");
+      ).join("") + (repo.folded ? `<p class="k">And ${plural(repo.folded, "smaller branch")}, in the color of the branch they joined.</p>` : "");
     el.setAttribute("aria-label", view.lens === "area" ? "Areas" : "Branches");
   }
   function showArea(i) {
@@ -1667,7 +1711,8 @@
     if (move) flyToIds(q.ids);
     const names = /* @__PURE__ */ new Map();
     q.c.forEach((c) => names.set(commits[c].a, (names.get(commits[c].a) || 0) + 1));
-    const who = [...names].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${escapeHtml(people.names[a])}${names.size > 1 ? ` (${n})` : ""}`).join(", ");
+    const most = [...names].sort((a, b) => b[1] - a[1]), shown = most.length > 6 ? 5 : 6;
+    const who = most.slice(0, shown).map(([a, n]) => `${escapeHtml(people.names[a])}${names.size > 1 ? ` (${n})` : ""}`).join(", ").concat(most.length > shown ? ` and ${number(most.length - shown)} more` : "");
     const firstDay = commits[q.c[0]].t, lastDay = commits[q.c[q.c.length - 1]].t, own = q.ids.filter((k) => k < lines.length), ended = own.find((k) => lines[k].o), btn = (i) => `<button class="act" type="button" data-g="${i}" style="margin:0">${escapeHtml(branches[i].n)}</button>`, refs = repo.refs.filter(([n, c]) => n !== q.n && commits[c].g === g).map((r) => escapeHtml(r[0]));
     const stretches = q.ids.length, fate = ended === void 0 ? "" : lines[ended].o === 2 ? "It was dropped and deleted, and only survives in your local git log." : "It was never merged.";
     $("card").innerHTML = `<h2>${escapeHtml(q.n)}</h2><p><strong>${plural(q.c.length, "commit")}</strong> by ${who}.</p>
@@ -1681,8 +1726,12 @@
     relight();
   }
   function pickLine(k, move = true) {
-    if (podMode && k > 0) return pickBranch(homeOf[k], move);
-    view.pick = k;
+    if (podMode && !isFolded(k)) return pickBranch(homeOf[Math.max(k, 0)] ?? commits[lines[0].c[0]].g, move);
+    if (podMode) {
+      clearInfo();
+      view.pick = -1;
+      view.line = k;
+    } else view.pick = k;
     view.moment = -1;
     view.person = -1;
     view.hover = -1;
@@ -1703,7 +1752,7 @@
     ), names = who.slice(0, 2).map((a) => escapeHtml(people.names[a])).join(" and ") + (who.length > 2 ? ` and ${number(who.length - 2)} more` : "");
     const swallowed = b.m.length === 1 && nest[k].length > 20, hs = [...new Map(hits[k].map((h) => [lines[h[0]].n, h])).values()].slice(0, 3);
     $("card").innerHTML = `<h2>${escapeHtml(b.n)}</h2><p><strong>${plural(b.c.length, "commit")}</strong> by ${names}.</p>
-   <p>Left ${escapeHtml(lines[b.p].n)} on ${day(b.t0)} and ${b.o ? "is still out there." : `came back after ${span(b.t1 - b.t0)}${b.m.length > 1 ? `, merging ${b.m.length} times along the way` : ""}.`}${nest[k].length ? ` ${plural(nest[k].length, "branch")} grew from it.` : ""}</p>` + (swallowed ? `<p>So much grew here that this was probably ${escapeHtml(repo.main)} itself for a while, before a merge folded it back in.</p>` : "") + (hs.length ? `<p>Changed the same files at the same time as ${hs.map((h) => `<button class="act" type="button" data-k="${h[0]}" style="margin:0">${escapeHtml(lines[h[0]].n)}</button>`).join(", ")}.</p>` : "") + `<ol>${b.c.slice(-6).reverse().map(
+   <p>${b.f === null ? "Started from nothing" : `Left ${escapeHtml(lines[b.p].n)}`} on ${day(b.t0)} and ${b.o ? "is still out there." : `came back after ${span(b.t1 - b.t0)}${b.m.length > 1 ? `, merging ${b.m.length} times along the way` : ""}.`}${nest[k].length ? ` ${plural(nest[k].length, "branch")} grew from it.` : ""}</p>` + (swallowed ? `<p>So much grew here that this was probably ${escapeHtml(repo.main)} itself for a while, before a merge folded it back in.</p>` : "") + (hs.length ? `<p>Changed the same files at the same time as ${hs.map((h) => `<button class="act" type="button" data-k="${h[0]}" style="margin:0">${escapeHtml(lines[h[0]].n)}</button>`).join(", ")}.</p>` : "") + `<ol>${b.c.slice(-6).reverse().map(
       (c) => `<li>${escapeHtml(commits[c].s)}<span>${escapeHtml(people.names[commits[c].a])}, ${day(commits[c].t)}</span></li>`
     ).join(
       ""
@@ -2136,10 +2185,15 @@
         const g = [
           branches.findIndex((q) => q.n.toLowerCase() === v),
           branches.findIndex((q) => q.n.toLowerCase().includes(v))
-        ].find((i) => i >= 0), exact = g !== void 0 && branches[g].n.toLowerCase() === v, file = exact ? -1 : findFile(v);
+        ].find((i) => i >= 0), exact = g !== void 0 && branches[g].n.toLowerCase() === v, file = exact ? -1 : findFile(v), small = lines.findIndex(
+          (b, k2) => isFolded(k2) && (b.pr === "#" + v.replace("#", "") || b.n.toLowerCase().includes(v))
+        );
         if (file >= 0 && (g === void 0 || /[./]/.test(v))) followFile(file);
         else if (g !== void 0) pickBranch(g);
-        else {
+        else if (small > 0) {
+          finish();
+          pickLine(small);
+        } else {
           complain("No branch or file matches that.");
         }
         return;
@@ -2473,7 +2527,10 @@
         b: [...new Set(cs.map((c) => c.id))],
         zoom: 1
       });
-    const by = (o) => lines.map((_, k) => k).filter((k) => lines[k].o === o), name = (ks) => ks.map((k) => branches[homeOf[k]].n).join(" and "), lost = by(2), open = by(1);
+    const by = (o) => lines.map((_, k) => k).filter((k) => lines[k].o === o), name = (ks) => {
+      const names = [...new Set(ks.map((k) => isFolded(k) ? lines[k].n : branches[homeOf[k]].n))];
+      return names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(" and ");
+    }, lost = by(2), open = by(1);
     if (lost.length)
       m.push({
         t: "Tried and dropped",
@@ -2528,7 +2585,7 @@
         });
     }
     m.unshift(...infoStories());
-    const big = [...people.names.keys()].sort((a, b) => people.count[b] - people.count[a])[1];
+    const big = [...people.names.keys()].filter((a) => !isBot(people.names[a])).sort((a, b) => people.count[b] - people.count[a])[1];
     if (big !== void 0)
       m.push({
         t: `${people.names[big]}\u2019s part`,
@@ -2600,7 +2657,7 @@
 
   // src/view.ts
   function clearInfo() {
-    view.commit = view.file = -1;
+    view.commit = view.file = view.line = -1;
     view.clash = view.marks = view.link = null;
   }
   var view = {
@@ -2609,6 +2666,7 @@
     hoverC: -1,
     commit: -1,
     file: -1,
+    line: -1,
     clash: null,
     clashN: -1,
     marks: null,
@@ -2640,8 +2698,10 @@
     if (podMode) {
       if (view.marks) return setLight([...new Set(view.marks.list.map((i) => commits[i].id))], 75);
       if (view.file >= 0) return setLight([...new Set(fileCommits(view.file).map((i) => commits[i].id))], 75);
+      if (view.line > 0) return setLight([view.line]);
       if (view.clash) return setLight(view.clash.flatMap(idsOfBranch));
-      if (view.hover > 0) return setLight(idsOfBranch(homeOf[view.hover]));
+      if (view.hover > 0)
+        return setLight(isFolded(view.hover) ? [view.hover] : idsOfBranch(homeOf[view.hover]));
       if (view.pick >= 0) return setLight(idsOfBranch(view.pick));
       const m = view.moment >= 0 ? stories[view.moment].b ?? null : null;
       return setLight(
@@ -2674,7 +2734,10 @@
   function syncBar() {
     $("play").textContent = view.play ? "Pause" : view.now >= 1 ? "Regrow" : "Grow";
     $("time").value = String(view.now);
-    $("year").textContent = podMode ? new Date(repo.T(view.now) * 1e3).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : String(new Date(repo.T(view.now) * 1e3).getUTCFullYear());
+    $("year").textContent = podMode ? new Date(repo.T(view.now) * 1e3).toLocaleDateString("en-US", {
+      month: "short",
+      ...longHistory() ? { year: "numeric" } : { day: "numeric" }
+    }) : String(new Date(repo.T(view.now) * 1e3).getUTCFullYear());
   }
 
   // src/cards/compare.ts
@@ -2738,7 +2801,7 @@
     const c = commits[i], fs = [...c.f || []].sort((a, b) => b[1] + b[2] - a[1] - a[2]);
     if (move) flyTo(c.x, c.y, Math.max(camera.z, 3.2));
     const extra = live && live.unpushed.includes(c.h) ? "<p>Only on this computer. It has not been pushed.</p>" : "";
-    showCard(`<h2 style="font-size:22px">${escapeHtml(c.s)}</h2><p>${escapeHtml(people.names[c.a])}, ${day(c.t)}<br>${c.h} on ${branchLink(branches[c.g].n)}</p>${extra}${testNote(c.h)}${survivalNote([i])}${live ? noteBox(c.h) : ""}${live ? `<p><button class="act" type="button" data-cmp="${i}">Compare with another point</button></p>` : ""}
+    showCard(`<h2 style="font-size:22px">${escapeHtml(c.s)}</h2><p>${escapeHtml(people.names[c.a])}, ${day(c.t)}<br>${c.h} on ${isFolded(c.id) ? `<button class="act" type="button" data-k="${c.id}" style="margin:0">${escapeHtml(madeOn(i))}</button>` : branchLink(branches[c.g].n)}</p>${extra}${testNote(c.h)}${survivalNote([i])}${live ? noteBox(c.h) : ""}${live ? `<p><button class="act" type="button" data-cmp="${i}">Compare with another point</button></p>` : ""}
    ${fs.length ? `<p>${plural(fs.length, "file")} changed ${plusMinus(c.add, c.del)}</p><ol>${fs.slice(0, 40).map(
       (x) => fileRow(repo.paths[x[0]], `data-diff="${c.h}" data-p="${x[0]}"`, plusMinus(x[1], x[2]))
     ).join("")}</ol>${fs.length > 40 ? `<p>And ${number(fs.length - 40)} more.</p>` : ""}` : `<p>${c.par.length > 1 ? "A merge. Its changes are in the commits it brought together." : "No files changed."}</p>`}`);
@@ -2781,7 +2844,7 @@
   }
 
   // src/cards/card.ts
-  var commitRow = (i, right) => `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${right ?? `${sizeText(commits[i])}${escapeHtml(branches[commits[i].g].n)}, ${day(commits[i].t)}`}</span></button></li>`;
+  var commitRow = (i, right) => `<li><button type="button" data-c="${i}">${escapeHtml(commits[i].s)}<span>${right ?? `${sizeText(commits[i])}${escapeHtml(madeOn(i))}, ${day(commits[i].t)}`}</span></button></li>`;
   function clearSelection() {
     clearInfo();
     view.cmp = null;
@@ -2837,10 +2900,11 @@
 
   // src/scene.ts
   function nearestCommit(mx, my) {
-    let best = -1, d = (camera.z > 2 ? 12 : 7) ** 2;
+    const only = view.file >= 0 ? new Set(fileCommits(view.file)) : null;
+    let best = -1, d = (camera.z > 2 ? 12 : 7 * Math.min(1, Math.sqrt(700 / commits.length))) ** 2;
     for (let i = 0; i < commits.length; i++) {
       const c = commits[i];
-      if (c.at > view.now || view.file >= 0 && !fileCommits(view.file).includes(i)) continue;
+      if (c.at > view.now || only && !only.has(i)) continue;
       sway(c.x, c.y, c.off, view.t, swayed);
       const p = toScreen(swayed[0], swayed[1]), q = (p[0] - mx) ** 2 + (p[1] - my) ** 2;
       if (q < d) {
@@ -2937,10 +3001,10 @@
         samples[q.id] = p;
       });
     if (podMode) {
-      const a = new Date(firstTime * 1e3);
+      const a = new Date(firstTime * 1e3), years = longHistory();
       let lastS = 0;
       for (let i = 1; i < 240; i++) {
-        const t = Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + i, 1) / 1e3;
+        const t = Date.UTC(a.getUTCFullYear() + (years ? i : 0), years ? 0 : a.getUTCMonth() + i, 1) / 1e3;
         if (t > lastTime) break;
         const c = lines[0].c.find((c2) => commits[c2].t >= t);
         if (c === void 0) break;
@@ -2948,7 +3012,7 @@
         if (s - lastS > 0.03) {
           yearMarks.push([
             s,
-            new Date(commits[c].t * 1e3).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
+            years ? String(new Date(t * 1e3).getUTCFullYear()) : new Date(commits[c].t * 1e3).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
           ]);
           lastS = s;
         }
@@ -2965,10 +3029,7 @@
     if (podMode) {
       $("sub").textContent = `${number(commits.length)} commits, grown from the center outward. Each pod is a branch. Loops left the main line, and most came back.`;
       document.documentElement.toggleAttribute("data-pods", true);
-      $("people").setAttribute("aria-label", "Branches");
-      $("people").innerHTML = branches.map(
-        (g) => `<button type="button" data-a="${g.i}" aria-pressed="false"><i style="background:rgb(${g.base.map((v) => Math.round(v * 255))})"></i>${escapeHtml(g.n)}</button>`
-      ).join("");
+      legend();
     }
     listStories();
     if (podMode) {
@@ -3030,7 +3091,9 @@
       }
     }
     const u = unit(), w = (phone() ? width * 0.94 : width - 580) / u, h = phone() ? 2.3 : 2.14, z = Math.min(1, w / (c - a || 1), h / (d - b || 1));
-    return podMode && z < 0.995 ? [(a + c) / 2, (b + d) / 2, z * 0.97] : [0, 0, 1];
+    if (podMode && z < 0.995) return [(a + c) / 2, (b + d) / 2, z * 0.97];
+    const shift = (from, to, room2) => from < -room2 - 0.04 ? from + room2 : to > room2 + 0.04 ? to - room2 : 0;
+    return podMode ? [shift(a, c, w / 2), shift(b, d, h / 2), 1] : [0, 0, 1];
   }
   function flyTo(x, y, z) {
     if (!x && !y && z === 1) [x, y, z] = fullView();
@@ -3176,7 +3239,7 @@
     return toScreen(swayed[0], swayed[1]);
   };
   function podLabels(put, ink, ink2) {
-    const focus = view.hover > 0 ? homeOf[view.hover] : view.pick, start2 = (id) => branches[homeOf[id]].inner ? birthOf(branches[homeOf[id]]) : id >= lines.length ? pods[id - lines.length].s0 : commits[lines[id].c[0]].at;
+    const small = view.line > 0 ? view.line : isFolded(view.hover) ? view.hover : 0, focus = small ? -1 : view.hover > 0 ? homeOf[view.hover] : view.pick, start2 = (id) => branches[homeOf[id]].inner ? birthOf(branches[homeOf[id]]) : id >= lines.length ? pods[id - lines.length].s0 : commits[lines[id].c[0]].at;
     if (view.hoverC >= 0 || view.commit >= 0) {
       const c = commits[view.hoverC >= 0 ? view.hoverC : view.commit];
       sway(c.x, c.y, c.off, view.t, swayed);
@@ -3190,12 +3253,16 @@
         true
       );
     }
+    if (small) {
+      const p = view.form ? spotOf(last(lines[small].c)) : branchLabelSpot(small);
+      put(lines[small].n, Math.max(150, Math.min(width - 150, p[0])), p[1] - 10, 19, ink, true, true);
+    }
     const items = [];
     branches.forEach((g, i) => {
       const list = g.ids.length < 2 ? [...g.ids] : [...g.ids].sort(
         (a, b) => (b >= lines.length ? pods[b - lines.length].c.length : lines[b].c.length) - (a >= lines.length ? pods[a - lines.length].c.length : lines[a].c.length)
       );
-      if (view.form) list.length = 1;
+      if (view.form || i !== focus && camera.z < 1.7) list.length = 1;
       list.forEach((id, j) => items.push({ id, i, j, n: g.c.length }));
     });
     items.sort((a, b) => +(b.i === focus) - +(a.i === focus) || a.j - b.j || b.n - a.n);
@@ -3203,10 +3270,11 @@
       if ((view.form ? birthOf(branches[q.i]) : start2(q.id)) > view.now) continue;
       const lit = !view.set || gpu.goal[q.id];
       if (!lit) continue;
-      if (q.j && q.i !== focus && camera.z < 1.7) continue;
+      const own = isFolded(q.id);
+      if (q.id === small || own && camera.z < 1.7) continue;
       const p = branchLabelSpot(q.id);
       put(
-        branches[q.i].n,
+        own ? lines[q.id].n.slice(0, 34) : branches[q.i].n,
         p[0],
         p[1] + 5,
         q.i === focus && !q.j ? 19 : 14,
@@ -3232,6 +3300,7 @@
         if (c.at > view.now || view.set && !gpu.goal[c.id]) return;
         sway(c.x, c.y, c.off, view.t, swayed);
         const p = toScreen(swayed[0], swayed[1]);
+        if (p[0] < -50 || p[0] > width + 50 || p[1] < -20 || p[1] > height) return;
         put(c.s.length > 44 ? c.s.slice(0, 42) + "\u2026" : c.s, p[0], p[1] + 20, 13, ink2);
       });
     }

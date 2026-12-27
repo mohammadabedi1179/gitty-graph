@@ -110,12 +110,16 @@ export function legend() {
       g = branches[0].base;
     el.innerHTML = `<p class="k"><i style="background:linear-gradient(90deg,${css(fadedColor)},${css(g)})"></i>Bright commits still live in the code. Faded ones were rewritten or removed since, only moved data, or never reached ${escapeHtml(repo.main)}.</p>${v ? `<p class="k" style="color:var(--ink)">${percent(...v)} of the code lines added to ${escapeHtml(repo.main)} are still there.</p>` : '<p class="k">Still counting.</p>'}`;
   } else
-    el.innerHTML = branches
-      .map(
-        (g) =>
-          `<button type="button" data-a="${g.i}" aria-pressed="${view.pick === g.i}"><i style="background:${css(g.base)}"></i>${escapeHtml(g.n)}</button>`,
-      )
-      .join('');
+    el.innerHTML =
+      branches
+        .map(
+          (g) =>
+            `<button type="button" data-a="${g.i}" aria-pressed="${view.pick === g.i}"><i style="background:${css(g.base)}"></i>${escapeHtml(g.n)}</button>`,
+        )
+        .join('') +
+      (repo.folded
+        ? `<p class="k">And ${plural(repo.folded, 'smaller branch')}, in the color of the branch they joined.</p>`
+        : '');
   el.setAttribute('aria-label', view.lens === 'area' ? 'Areas' : 'Branches');
 }
 

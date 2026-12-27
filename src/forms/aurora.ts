@@ -1,7 +1,7 @@
 import { colAt, dimColor, mixColor } from '../color';
 import { bodies, marksAt, placeCommit, setBody, spots } from './shared';
 import { offset } from '../geometry';
-import { branches, commits, homeOf, lines, pods } from '../history';
+import { branches, bulk, commits, homeOf, lines, pods } from '../history';
 import { yearMarks } from '../scene';
 import { clamp01, hash } from '../util';
 import type { Branch, Form, Outline } from '../types';
@@ -65,7 +65,7 @@ export const aurora: Form = {
     };
     for (const q of pods) {
       const g = branches[q.g];
-      veil(g, q.id, q.s0, q.s1, () => 0, 0.3 + 0.055 * Math.sqrt(q.c.length), 0.52, q.c);
+      veil(g, q.id, q.s0, q.s1, () => 0, 0.3 + 0.055 * Math.sqrt(bulk(q.c.length)), 0.52, q.c);
       q.c.forEach((c) =>
         placeCommit(c, X(commits[c].at) + 0.012 * Math.sin(commits[c].at * 60), Y(commits[c].at, 0), 0.05),
       );
@@ -79,7 +79,7 @@ export const aurora: Form = {
         b.s0,
         b.s1,
         (s) => offset(k, s),
-        0.12 + 0.035 * Math.sqrt(b.c.length),
+        0.12 + 0.035 * Math.sqrt(bulk(b.c.length)),
         b.o === 2 ? 0.36 : 0.6,
         b.c,
       );

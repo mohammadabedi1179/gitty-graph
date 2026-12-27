@@ -5,7 +5,7 @@ import { syncPressed } from './card';
 import { showCompare } from './compare';
 import { hostNote } from './gitlab';
 import { summaryNote } from './summary';
-import { branches, commits, hits, homeOf, lines, nest, people, podMode, repo } from '../history';
+import { branches, commits, hits, homeOf, lines, isFolded, nest, people, podMode, repo } from '../history';
 import { survivalNote } from '../lens';
 import { live } from '../live';
 import { $, day, escapeHtml, last, number, plural, sizeText, span } from '../util';
@@ -53,10 +53,13 @@ export function pickBranch(g: number, move: boolean = true) {
   if (move) flyToIds(q.ids);
   const names = new Map();
   q.c.forEach((c) => names.set(commits[c].a, (names.get(commits[c].a) || 0) + 1));
-  const who = [...names]
-    .sort((a, b) => b[1] - a[1])
+  const most = [...names].sort((a, b) => b[1] - a[1]),
+    shown = most.length > 6 ? 5 : 6;
+  const who = most
+    .slice(0, shown)
     .map(([a, n]) => `${escapeHtml(people.names[a])}${names.size > 1 ? ` (${n})` : ''}`)
-    .join(', ');
+    .join(', ')
+    .concat(most.length > shown ? ` and ${number(most.length - shown)} more` : '');
   const firstDay = commits[q.c[0]].t,
     lastDay = commits[q.c[q.c.length - 1]].t,
     own = q.ids.filter((k) => k < lines.length),
@@ -94,8 +97,12 @@ export function pickBranch(g: number, move: boolean = true) {
 }
 
 export function pickLine(k: number, move: boolean = true) {
-  if (podMode && k > 0) return pickBranch(homeOf[k], move);
-  view.pick = k;
+  if (podMode && !isFolded(k)) return pickBranch(homeOf[Math.max(k, 0)] ?? commits[lines[0].c[0]].g, move);
+  if (podMode) {
+    clearInfo();
+    view.pick = -1;
+    view.line = k;
+  } else view.pick = k;
   view.moment = -1;
   view.person = -1;
   view.hover = -1;
@@ -125,7 +132,7 @@ function lineCard(k: number) {
     hs = [...new Map(hits[k].map((h) => [lines[h[0]].n, h])).values()].slice(0, 3);
   $('card').innerHTML =
     `<h2>${escapeHtml(b.n)}</h2><p><strong>${plural(b.c.length, 'commit')}</strong> by ${names}.</p>
-   <p>Left ${escapeHtml(lines[b.p].n)} on ${day(b.t0)} and ${b.o ? 'is still out there.' : `came back after ${span(b.t1 - b.t0)}${b.m.length > 1 ? `, merging ${b.m.length} times along the way` : ''}.`}${nest[k].length ? ` ${plural(nest[k].length, 'branch')} grew from it.` : ''}</p>` +
+   <p>${b.f === null ? 'Started from nothing' : `Left ${escapeHtml(lines[b.p].n)}`} on ${day(b.t0)} and ${b.o ? 'is still out there.' : `came back after ${span(b.t1 - b.t0)}${b.m.length > 1 ? `, merging ${b.m.length} times along the way` : ''}.`}${nest[k].length ? ` ${plural(nest[k].length, 'branch')} grew from it.` : ''}</p>` +
     (swallowed
       ? `<p>So much grew here that this was probably ${escapeHtml(repo.main)} itself for a while, before a merge folded it back in.</p>`
       : '') +

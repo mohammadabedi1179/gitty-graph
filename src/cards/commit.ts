@@ -4,7 +4,7 @@ import { branchLink, fileRow, showCard } from './card';
 import { showCompare } from './compare';
 import { testNote } from './gitlab';
 import { noteBox } from './notes';
-import { branches, commits, people, repo } from '../history';
+import { branches, commits, isFolded, madeOn, people, repo } from '../history';
 import { survivalNote } from '../lens';
 import { live } from '../live';
 import { day, escapeHtml, number, plural, plusMinus } from '../util';
@@ -27,7 +27,7 @@ export function showCommit(i: number, move: boolean = true) {
   if (move) flyTo(c.x, c.y, Math.max(camera.z, 3.2));
   const extra =
     live && live.unpushed.includes(c.h) ? '<p>Only on this computer. It has not been pushed.</p>' : '';
-  showCard(`<h2 style="font-size:22px">${escapeHtml(c.s)}</h2><p>${escapeHtml(people.names[c.a])}, ${day(c.t)}<br>${c.h} on ${branchLink(branches[c.g].n)}</p>${extra}${testNote(c.h)}${survivalNote([i])}${live ? noteBox(c.h) : ''}${live ? `<p><button class="act" type="button" data-cmp="${i}">Compare with another point</button></p>` : ''}
+  showCard(`<h2 style="font-size:22px">${escapeHtml(c.s)}</h2><p>${escapeHtml(people.names[c.a])}, ${day(c.t)}<br>${c.h} on ${isFolded(c.id) ? `<button class="act" type="button" data-k="${c.id}" style="margin:0">${escapeHtml(madeOn(i))}</button>` : branchLink(branches[c.g].n)}</p>${extra}${testNote(c.h)}${survivalNote([i])}${live ? noteBox(c.h) : ''}${live ? `<p><button class="act" type="button" data-cmp="${i}">Compare with another point</button></p>` : ''}
    ${
      fs.length
        ? `<p>${plural(fs.length, 'file')} changed ${plusMinus(c.add, c.del)}</p><ol>${fs

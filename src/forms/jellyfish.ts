@@ -1,6 +1,6 @@
 import { dimColor, mixColor } from '../color';
 import { TAU, ageOf, bezier, mainId, placeCommit, setBody, settle, spots } from './shared';
-import { birthOf, branches, commits, magnitude } from '../history';
+import { birthOf, branches, bulk, commits, magnitude, threadsPer } from '../history';
 import { clamp01, hash } from '../util';
 import type { Form, Point } from '../types';
 
@@ -8,7 +8,7 @@ export const jellyfish: Form = {
   name: 'Jellyfish',
   read: 'Each creature is a branch and each tentacle is a commit. They rise from oldest to newest, tethered to the branch they came from.',
   build(strand) {
-    const R = branches.map((g) => 0.085 + 0.025 * Math.sqrt(g.c.length)),
+    const R = branches.map((g) => 0.085 + 0.025 * Math.sqrt(bulk(g.c.length))),
       P = settle(R, {
         tx: (g) => -0.85 + 1.7 * ageOf(g) + (g.i % 2 ? 0.12 : -0.12),
         ty: (g) => 0.42 - 0.95 * ageOf(g) + ((g.i % 3) - 1) * 0.22,
@@ -19,14 +19,14 @@ export const jellyfish: Form = {
     branches.forEach((g, i) => {
       const n = g.c.length,
         [x, y0] = P[i],
-        r = 0.034 + 0.0165 * Math.sqrt(n),
+        r = 0.034 + 0.0165 * Math.sqrt(bulk(n)),
         y = y0 - R[i] * 0.25,
         b = birthOf(g),
         tilt = (hash(i + 6) - 0.5) * 0.5,
         ct = Math.cos(tilt),
         sn = Math.sin(tilt),
         rot = (px: number, py: number): Point => [x + px * ct - py * sn, y + px * sn + py * ct];
-      const th = Math.round(26 + 6 * Math.sqrt(n));
+      const th = Math.round(26 + 6 * Math.sqrt(bulk(n)));
       for (let j = 0; j < th; j++) {
         const l = Math.cos((j / th) * Math.PI * 2 + 0.1),
           pts = [],
@@ -59,7 +59,7 @@ export const jellyfish: Form = {
         }
         strand(mainId(g), pts, [g.rgb], 0.7);
       }
-      for (let j = 0; j < 5 + Math.sqrt(n); j++) {
+      for (let j = 0; j < 5 + Math.sqrt(bulk(n)); j++) {
         const pts = [],
           cols = [],
           l = (hash(j + i * 5) - 0.5) * 0.7,
@@ -77,10 +77,10 @@ export const jellyfish: Form = {
       }
       g.c.forEach((c, k) => {
         const l = n === 1 ? 0 : (k / (n - 1) - 0.5) * 1.86,
-          L = 0.1 + 0.032 * Math.sqrt(n) + 0.17 * magnitude(commits[c]) - 0.05,
+          L = 0.1 + 0.032 * Math.sqrt(bulk(n)) + 0.17 * magnitude(commits[c]) - 0.05,
           ph = hash(c) * 6;
         let tip: number[] = [];
-        for (let j = 0; j < 2; j++) {
+        for (let j = 0; j < threadsPer(2); j++) {
           const pts = [],
             cols = [];
           for (let q = 0; q <= 30; q++) {

@@ -21,6 +21,16 @@ export let homeOf: number[] = [];
 export const magnitude = (c: Commit) =>
   c.lines === undefined ? 0.35 : Math.min(1, Math.log10(1 + c.lines) / 3.6);
 
+/** Below 1 when all branches together would not fit the picture at full size. */
+let room = 1;
+const soft = (n: number) => (n <= 150 ? n : 150 * Math.pow(n / 150, 0.3));
+/** Commits a branch counts for when it is drawn. True for small projects; giants grow slowly, so they still fit. */
+export const bulk = (n: number) => soft(n) * room;
+
+/** How many of `threads` to draw per commit. Big histories get by with fewer. */
+export const threadsPer = (threads: number, least = 1) =>
+  Math.max(least, Math.round(threads * Math.min(1, 700 / commits.length)));
+
 export let repo: Repo;
 
 export let commits: Commit[];
@@ -67,7 +77,7 @@ export function load(d: RepoData) {
     .sort((a, b) => count[b] - count[a])
     .slice(0, 6);
   people = { names, count, top, slot: names.map((_, i) => top.indexOf(i)) };
-  podMode = (d.homes || []).length > 1;
+  podMode = !!d.homes?.length;
   if (podMode) return loadPods(d as RepoData & { homes: string[] });
   // Time is part calendar, part activity, so busy years get room and quiet ones still show.
   const ts = commits.map((c) => c.t).sort((a, b) => a - b);
@@ -172,6 +182,7 @@ function loadPods(d: RepoData & { homes: string[] }) {
   });
   commits.forEach((c, i) => branches[c.g].c.push(i));
   commits.forEach((c) => (c.rgb = branches[c.g].rgb));
+  room = Math.min(1, 900 / branches.reduce((sum, g) => sum + soft(g.c.length), 0));
   nest = lines.map(() => []);
   lines.forEach((b, k) => k && nest[b.p].push(k));
   hits = lines.map(() => []);
@@ -209,8 +220,9 @@ function loadPods(d: RepoData & { homes: string[] }) {
   repo.T = (s) => {
     let v = firstTime;
     for (const i of seq) {
-      if (commits[i].at > s) break;
-      v = commits[i].t;
+      const c = commits[i];
+      if (c.at <= s) v = c.t;
+      else if (!c.b) break; // the main line is in order; branches can reach ahead of it
     }
     return v;
   };
@@ -227,7 +239,12 @@ function loadPods(d: RepoData & { homes: string[] }) {
     q.s0 = p ? (commits[p.c[p.c.length - 1]].at + a) / 2 : 0;
     q.s1 = n ? (z + commits[n.c[0]].at) / 2 : 1;
     q.id = lines.length + j;
-    q.w = Math.min(0.1, 0.016 + 0.0125 * Math.sqrt(q.c.length), (q.s1 - q.s0) * turns * 2.2);
+    q.w = Math.min(
+      0.1,
+      0.016 + 0.0125 * Math.sqrt(bulk(q.c.length)),
+      (q.s1 - q.s0) * turns * 2.2,
+      ringGap * 0.3,
+    );
     q.c.forEach((c) => (commits[c].id = q.id));
     homeOf[q.id] = q.g;
   });
@@ -241,10 +258,16 @@ function loadPods(d: RepoData & { homes: string[] }) {
     const list = nest[k]
       .map((j) => {
         const b = lines[j];
-        b.s0 = commits[b.f].b === k || k === 0 ? commits[b.f].at : lines[k].s0;
+        const fork = b.f === null ? null : commits[b.f];
+        b.s0 = !fork
+          ? Math.max(lines[k].s0, commits[b.c[0]].at - 0.01)
+          : fork.b === k || k === 0
+            ? fork.at
+            : lines[k].s0;
         const last = commits[b.c[b.c.length - 1]].at,
-          min = 0.02 + 0.006 * b.c.length;
-        b.s1 = b.o ? Math.max(last + 0.008, b.s0 + min) : commits[b.m[b.m.length - 1]].at;
+          min = Math.min(0.3, 0.02 + 0.006 * b.c.length);
+        // an open branch may reach a little past the newest commit, but not wind on by itself
+        b.s1 = b.o ? Math.max(last + 0.008, Math.min(b.s0 + min, 1.08)) : commits[b.m[b.m.length - 1]].at;
         if (k) b.s1 = Math.min(b.s1, lines[k].s1);
         b.s1 = Math.max(b.s1, b.s0 + 0.01);
         return j;
@@ -293,6 +316,9 @@ function loadPods(d: RepoData & { homes: string[] }) {
   branches.forEach((g) => g.from >= 0 && g.from !== g.i && branches[g.from].kids.push(g.i));
 }
 
+/** More than three years: dates need their year. */
+export const longHistory = () => lastTime - firstTime > 3 * 365 * 86400;
+
 export const lineAt = (k: number, t: number) => repo.at(k, t);
 
 export const birthOf = (g: Branch) => commits[g.c[0]].at;
@@ -312,6 +338,16 @@ export const fileCommits = (f: number): number[] =>
           .sort((a, b) => commits[a].at - commits[b].at),
       })
   ).c;
+
+/** True for a line whose branch was too small to list, so it counts as part of the branch it joined. */
+export const isFolded = (id: number) =>
+  !!repo.folded && id > 0 && id < lines.length && lines[id].n !== branches[homeOf[id]].n;
+
+/** The name of the branch a commit was made on, small ones included. */
+export const madeOn = (commit: number) => {
+  const { id, g } = commits[commit];
+  return isFolded(id) ? lines[id].n : branches[g].n;
+};
 
 export const branchNamed = (n: string) => branches.findIndex((g) => g.n === n);
 

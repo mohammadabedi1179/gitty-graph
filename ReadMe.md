@@ -20,6 +20,8 @@ Then open http://localhost:5698. To use another port, add it at the end: `node s
 
 The branch you are on when you start becomes the main line of the picture.
 
+Git does not record which branch a commit was made on. The app works it out from git's log on your computer, and in a fresh clone from merges and branch names. A project with many branches shows the 24 most important ones by name. Smaller ones take the color of the branch they joined, and you can still search for them.
+
 ## Six forms
 
 | Form | How to read it |
