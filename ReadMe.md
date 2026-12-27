@@ -4,89 +4,98 @@
 
 # Gitty Graph
 
-**Your git history, grown as a living picture.**
+Watch a repository grow from its first commit. Follow a branch out from the main line, pause at a merge, and open the diff that explains it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/grow-night.webp">
   <img src="docs/grow-paper.webp" width="760" alt="A project grows outward as a glowing spiral. Branches leave the main line as colored loops, and most come back.">
 </picture>
 
-[Get it](#get-it) · [Six forms](#six-forms) · [What it can tell you](#what-it-can-tell-you) · [Privacy](#privacy) · [Build it](#build-it-yourself)
+*A sample garden project in Coil view. Each colored loop follows a branch.*
 
-[![Runs on Linux, in VS Code and in the browser](https://img.shields.io/badge/runs_on-Linux_%C2%B7_VS_Code_%C2%B7_browser-35b5ac)](#get-it)
-[![License: MIT](https://img.shields.io/badge/license-MIT-d98a45)](LICENSE)
+[Try it locally](#try-it-locally) · [Explore six forms](#six-forms) · [Read the graph](#read-the-graph) · [Privacy](#privacy) · [Build from source](#build-it-yourself)
 
 </div>
 
-Most git graphs are a wall of lines and dots. This one is a creature. Your main line grows outward from its first commit, branches bloom from it, and merges bring them home. You can watch a whole project grow in a few seconds, then stop anywhere and look closer.
+## Try it locally
 
-It's also a real tool. It warns you about merge conflicts before they happen, shows which code survived, and lets you switch, merge and clean up branches.
-
-*The picture above is a made-up garden project. Yours will look different, because its shape comes from your own history.*
-
-## Get it
-
-| | How |
-|---|---|
-| **Linux app** | Download it from the [releases page](https://github.com/mohammadabedi1179/gitty-graph/releases): the `.deb` for Ubuntu and Debian, or the `.AppImage` for other systems |
-| **VS Code** | Download the `.vsix` from the [same page](https://github.com/mohammadabedi1179/gitty-graph/releases). In the Extensions view, open the menu and choose **Install from VSIX** |
-| **Your browser** | Run the three lines below. There is nothing to install or build |
+With Git 2.38+, Node.js 20+, and a WebGL 2 browser, you can explore Gitty Graph’s own history in three commands. The browser app and server come built in the checkout.
 
 ```sh
-git clone https://github.com/mohammadabedi1179/gitty-graph
+git clone https://github.com/mohammadabedi1179/gitty-graph.git
 cd gitty-graph
-node serve.js /path/to/your/repo
+node serve.js .
 ```
 
-Then open http://localhost:5698.
-
-You need git 2.38 or newer. The browser version also needs [Node.js](https://nodejs.org) 20 or newer.
+Once the terminal prints the address, [open the graph](http://localhost:5698). Drag the timeline back to the first commit, then select **Grow**. For a larger example, [open the bundled Flask history](http://localhost:5698/?repo=flask) while the server is running.
 
 <details>
-<summary>More about each version</summary>
+<summary><b>Explore a different repository or use another port</b></summary>
 
-- **Linux app:** it has a start screen, recent repos and a window for each repo. You can also start it with a folder: `gitty-graph /path/to/your/repo`.
-- **VS Code:** click the spiral at the top of the Source Control view, or run **Gitty Graph: Show the Living Graph** from the Command Palette. It follows your light or dark theme and opens changes in VS Code's own compare view. So far it has only been tested on Linux.
-- **Browser:** it needs WebGL 2, which current browsers have. To use another port, add it at the end: `node serve.js /path/to/your/repo 8080`.
-- **Mac app:** the code is here, but nobody has tested it yet.
-- Each version keeps its own notes and summaries.
+From the Gitty Graph checkout, pass the path to a local repository. The optional last argument sets the port.
+
+```sh
+node serve.js /path/to/your/repo 8080
+```
+
+[Open the graph on port 8080](http://localhost:8080).
+
+</details>
+
+<details>
+<summary><b>Install the Linux desktop app</b></summary>
+
+Choose the `.deb` for Debian or Ubuntu, or download the `.AppImage`, mark it executable, and launch it. Open a repository from the start screen or run `gitty-graph /path/to/your/repo`. Each repository opens in its own window. [Download a release](https://github.com/mohammadabedi1179/gitty-graph/releases).
+
+</details>
+
+<details>
+<summary><b>Open the graph in VS Code</b></summary>
+
+Install the release’s `.vsix` through **Extensions → … → Install from VSIX**. Open a repository, then click the spiral in Source Control or run **Gitty Graph: Show the Living Graph**. Select a changed file to open the diff in VS Code’s compare view. [Download a release](https://github.com/mohammadabedi1179/gitty-graph/releases).
 
 </details>
 
 ## Six forms
 
-One project, six ways to see it. Switch between them at any time.
+These previews show the same project. Select an image for a closer look. With the local server running on port 5698, select a form name to open your repository in that view.
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/coil.webp" alt="Coil"><br><b>Coil</b><br>Time grows outward from the center. Branches loop away from the main line and back.</td>
-    <td width="33%"><img src="docs/vine.webp" alt="Vine"><br><b>Vine</b><br>Each scroll is a branch, and each leaf is a commit.</td>
-    <td width="33%"><img src="docs/neurons.webp" alt="Neurons"><br><b>Neurons</b><br>Each cell is a branch, and each dendrite is a commit.</td>
+    <td width="33%"><a href="docs/coil.webp"><img src="docs/coil.webp" alt="Coil"></a><br><b><a href="http://localhost:5698/#coil">Coil</a></b><br>Time grows outward from the center. Branches loop away from the main line and back.</td>
+    <td width="33%"><a href="docs/vine.webp"><img src="docs/vine.webp" alt="Vine"></a><br><b><a href="http://localhost:5698/#vine">Vine</a></b><br>Each scroll is a branch, and each leaf is a commit.</td>
+    <td width="33%"><a href="docs/neurons.webp"><img src="docs/neurons.webp" alt="Neurons"></a><br><b><a href="http://localhost:5698/#neurons">Neurons</a></b><br>Each cell is a branch, and each dendrite is a commit.</td>
   </tr>
   <tr>
-    <td><img src="docs/flower.webp" alt="Flower"><br><b>Flower</b><br>Petals open clockwise in the order the branches began.</td>
-    <td><img src="docs/jellyfish.webp" alt="Jellyfish"><br><b>Jellyfish</b><br>Each creature is a branch, and each tentacle is a commit.</td>
-    <td><img src="docs/aurora.webp" alt="Aurora"><br><b>Aurora</b><br>Time runs left to right, in curtains of light.</td>
+    <td><a href="docs/flower.webp"><img src="docs/flower.webp" alt="Flower"></a><br><b><a href="http://localhost:5698/#flower">Flower</a></b><br>Petals open clockwise in the order the branches began.</td>
+    <td><a href="docs/jellyfish.webp"><img src="docs/jellyfish.webp" alt="Jellyfish"></a><br><b><a href="http://localhost:5698/#jellyfish">Jellyfish</a></b><br>Each creature is a branch, and each tentacle is a commit.</td>
+    <td><a href="docs/aurora.webp"><img src="docs/aurora.webp" alt="Aurora"></a><br><b><a href="http://localhost:5698/#aurora">Aurora</a></b><br>Time runs left to right, in curtains of light.</td>
   </tr>
 </table>
 
 Every form comes in two looks: **Night**, which glows, and **Paper**, which looks like ink.
 
-## What it can tell you
+## Read the graph
 
-### Will these branches conflict?
+<details>
+<summary><b>Two branches meet at a red knot. What would happen if you merged them?</b></summary>
 
-The merge forecast tries your branches against each other without touching your files. A red knot shows where two of them would clash today, and the card lists the files.
+![Merge forecast showing a red knot between two branches and three conflicting files](docs/forecast.webp)
 
-![Two branches joined by a red knot, with the three files that would conflict](docs/forecast.webp)
+The knot marks a predicted conflict. Open the forecast to see which files would need attention. Gitty Graph computes the result against the current branch tips and leaves your working tree untouched.
 
-### What happened on this branch?
+</details>
 
-Click any branch to light it up. You see who worked on it, whether it's finished, how much of its code is still in use, and every commit with its changes.
+<details>
+<summary><b>A branch has merged. How much of its work is still in the project?</b></summary>
 
-![One branch lit up, with its people, state and commits](docs/branch.webp)
+![A selected branch with its contributors, status and commit list](docs/branch.webp)
 
-### And more
+Select the branch to see its contributors and commits. Open **What survived** to see which commits still account for lines in the current code. Open an individual commit to inspect its changes.
+
+</details>
+
+### Find your way around
 
 | Question | Where to look |
 |---|---|
@@ -144,14 +153,12 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 
 **Does it work for big projects?** Yes. It has been tried on Redis, with more than 21,000 commits, which opened in about 8 seconds. When there are many branches, the 24 most important ones get a name. Smaller ones take the color of the branch they joined, and you can still search for them.
 
-**Want to try a big one right away?** Start the browser version and open http://localhost:5698/?repo=flask to see the history of [Flask](https://github.com/pallets/flask).
-
 ## Build it yourself
 
 You only need this to change the app. It takes Node.js 22.12 or newer.
 
 ```sh
-npm install              # once
+npm ci                   # install the locked dependencies
 npm run build            # check the types, then build the page and the server
 npm run desktop          # build, then start the desktop app
 npm run package:desktop  # make the .deb and .AppImage in desktop/out/
@@ -159,7 +166,7 @@ npm run package:vscode   # make gitty-graph.vsix
 npm run format           # tidy the code
 ```
 
-Reload the browser to see a change in `src/`, and restart the app to see one in `core/`. Commit `app.js` and `serve.js` together with your changes, so others can run the app without building it.
+After rebuilding, reload the browser for changes in `src/` or restart the app for changes in `core/`. Commit `app.js` and `serve.js` together with your changes, so others can run the app without building it.
 
 <details>
 <summary>What is where</summary>
