@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living repository</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 8c0-2 3-2 3 .5S8 13 5.500 11.500 2.500 5 6 3s8 .5 8 5' fill='none' stroke='%23ffae45' stroke-width='1.500' stroke-linecap='round'/></svg>">
+<style>
+:root{--ink:#f3ece1;--ink2:#b3aba0;--bg:#08090d;--hair:#f3ece12e;--halo:#08090d}
+:root[data-paper]{--ink:#262019;--ink2:#6b6154;--bg:#f1eadd;--hair:#26201933;--halo:#f1eadd}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Lato,"Avenir Next","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}#gl{touch-action:none;cursor:grab}#ov{pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0,color-mix(in srgb,var(--bg) 80%,transparent) 190px,transparent 330px),linear-gradient(270deg,var(--bg) 0,color-mix(in srgb,var(--bg) 82%,transparent) 260px,transparent 420px),linear-gradient(0deg,var(--bg) 0,transparent 110px);opacity:.9}
+#title{position:fixed;left:36px;top:28px;pointer-events:none}
+h1,h2,.year{font-family:"Noto Serif Display",Didot,"Iowan Old Style",Palatino,Georgia,serif;font-weight:400;margin:0}
+h1{font-size:46px;line-height:1.05}#title p{margin:6px 0 0;color:var(--ink2);max-width:250px}
+#side{position:fixed;left:36px;bottom:92px;display:flex;flex-direction:column;max-height:calc(100% - 290px)}#people{display:grid;gap:3px}
+#lens{display:flex;gap:16px;padding:4px 4px 10px}#lens button{color:var(--ink2);border-bottom:1px solid transparent}#lens button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}#people .k{max-width:235px;color:var(--ink2);margin:0 0 8px}#people .k i{display:block;width:150px;margin:0 0 4px}
+#card textarea{width:100%;min-height:64px;resize:vertical;background:none;color:var(--ink);border:1px solid var(--hair);border-radius:4px;font:inherit;font-size:14px;padding:7px 9px;margin:3px 0 6px}#card label{color:var(--ink2);font-size:14px}
+#people button{display:flex;align-items:center;gap:10px;padding:2px 0;opacity:.85;transition:opacity .2s}
+#people button:hover,#people button[aria-pressed=true]{opacity:1}#people.some button[aria-pressed=false]{opacity:.4}
+#people i{width:20px;height:3px;border-radius:2px;transition:width .3s}#people button[aria-pressed=true] i{width:34px}
+aside{position:fixed;right:36px;top:32px;width:274px;max-height:calc(100% - 130px);overflow:auto;scrollbar-width:none;padding:4px}
+#moments button{display:block;width:100%;padding:9px 0;color:var(--ink2);transition:color .2s}
+#moments button:hover,#moments button[aria-pressed=true]{color:var(--ink)}
+#moments b{display:block;font-weight:400;font-size:16px;color:var(--ink)}#moments small{font-size:14px;line-height:1.4;display:block}
+#card h2{font-size:29px;line-height:1.12;overflow-wrap:anywhere}#card p{margin:8px 0;color:var(--ink2)}#card strong{color:var(--ink);font-weight:400}
+#card ol{list-style:none;margin:12px 0;padding:0}#card li{padding:5px 0;font-size:14px;line-height:1.35}#card li span{color:var(--ink2);display:block;font-size:13px}
+.act{border-bottom:1px solid var(--ink2);margin:0 16px 8px 0}
+#bar{position:fixed;left:36px;right:36px;bottom:26px;display:flex;align-items:center;gap:20px}
+#play{min-width:52px}.year{font-size:25px;min-width:62px;font-variant-numeric:tabular-nums}
+#time{flex:1;min-width:60px;appearance:none;height:22px;background:none;margin:0;cursor:pointer}
+#time::-webkit-slider-runnable-track{height:1px;background:var(--ink2)}#time::-moz-range-track{height:1px;background:var(--ink2)}
+#time::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink);margin-top:-6px}#time::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--ink)}
+#q{width:170px;background:none;border:0;border-bottom:1px solid var(--ink2);color:var(--ink);font:inherit;padding:3px 0;outline-offset:3px}#q::placeholder{color:var(--ink2)}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+@media(max-width:860px){#title{left:18px;top:14px}h1{font-size:32px}#title p{font-size:13px}#side{display:none}#shade{background:linear-gradient(0deg,var(--bg) 100px,transparent 45%)}aside{left:18px;right:18px;width:auto;top:auto;bottom:112px;max-height:31%;background:var(--bg);opacity:.93}#bar{left:18px;right:18px;bottom:16px;gap:12px;flex-wrap:wrap}#q{width:110px}}
+:root[data-pods] #people{gap:0;font-size:14px;min-height:0;overflow:auto;scrollbar-width:none;padding:4px}:root[data-pods] .year{min-width:84px}
+#forms{position:fixed;left:0;right:0;bottom:76px;margin:auto;width:max-content;max-width:100%;display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;padding:5px 18px;font-size:17px}#forms button{color:var(--ink2);white-space:nowrap;border-bottom:1px solid transparent;padding-bottom:2px}#forms button:hover,#forms button[aria-pressed=true]{color:var(--ink)}#forms button[aria-pressed=true]{border-color:var(--ink)}
+@media(max-width:860px){#forms{bottom:calc(31% + 114px);gap:18px;font-size:15px}}
+#now,#since{display:block;width:100%;padding:0 0 12px;margin-bottom:6px;border-bottom:1px solid var(--hair)}#now b,#since b{display:block;font-weight:400;font-size:16px}#now small,#since small{display:block;font-size:14px;color:var(--ink2);line-height:1.4}aside:has(#card:not([hidden])) :is(#now,#since){display:none}
+#card li button{display:block;width:100%}#card li button:hover{text-decoration:underline;text-decoration-color:var(--ink2);text-underline-offset:3px}
+#card li span.pm{display:inline}:root{color-scheme:dark}:root[data-paper]{color-scheme:light}aside{mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}#card,#moments{padding-bottom:40px}
+#card .f{display:grid;grid-template-columns:1fr auto;gap:0 10px}#card .f b{font-weight:400;overflow-wrap:anywhere}#card .f small{color:var(--ink2);grid-column:1;overflow-wrap:anywhere;font-size:13px}.pm{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}.pm i{font-style:normal;color:var(--add)}.pm u{text-decoration:none;color:var(--del)}
+:root{--add:#5fd08a;--del:#ff8f8f}:root[data-paper]{--add:#1c7a43;--del:#b3322f}
+#diff{width:min(980px,calc(100vw - 32px));height:min(80vh,900px);padding:0;border:1px solid var(--hair);border-radius:8px;background:var(--bg);color:var(--ink)}#diff[open]{display:flex;flex-direction:column}#diff::backdrop{background:#0008}
+#diff header{display:flex;gap:8px;align-items:baseline;padding:18px 22px 12px;border-bottom:1px solid var(--hair)}#diff header div{flex:1;min-width:0}#diff h2{font-size:23px;overflow-wrap:anywhere;line-height:1.2}#diff p{margin:4px 0 0;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+#dbody{flex:1;overflow:auto;margin:0;padding:12px 0;font:13px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;tab-size:4}#dbody span{display:block;padding:0 22px;min-width:max-content}#dbody .a{background:color-mix(in srgb,var(--add) 15%,transparent)}#dbody .d{background:color-mix(in srgb,var(--del) 15%,transparent)}#dbody .h{color:var(--ink2);margin-top:12px}
+#ask{max-width:440px;padding:24px 26px;border:1px solid var(--hair);border-radius:8px;background:var(--bg);color:var(--ink)}#ask::backdrop{background:#0008}#ask h2{font-size:25px;line-height:1.2;overflow-wrap:anywhere}#ask p{color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);padding:10px 18px;border:1px solid var(--hair);border-radius:6px;background:var(--bg);color:var(--ink);z-index:5}#toast[hidden]{display:none}
+#heat svg{display:block;width:100%;margin:2px 0 12px;overflow:visible}#heat text{font-size:8.5px;fill:var(--ink2)}#heat .none{fill:var(--ink);fill-opacity:.07}#heat .on{fill:#ffcf6b;cursor:pointer}:root[data-paper] #heat .on{fill:#a85f00}#heat .on:hover,#heat .on:focus{stroke:var(--ink);stroke-width:1.2;outline:none}#card code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--ink);user-select:all}#card a{color:var(--ink);text-decoration:none}#card small{color:var(--ink2);font-size:13px}
+</style></head><body>
+<canvas id="gl" aria-label="The repository drawn as a coiled, glowing organism. Use the list of moments or the search box to explore it by keyboard."></canvas><div id="shade"></div><canvas id="ov"></canvas>
+<div id="title"><h1 id="name"></h1><p id="sub"></p></div>
+<div id="side"><div id="lens" role="group" aria-label="Color by" hidden><button type="button" data-l="branch" aria-pressed="true">Branch</button><button type="button" data-l="area" aria-pressed="false">Area</button><button type="button" data-l="life" aria-pressed="false">What survived</button></div>
+<div id="people" role="group" aria-label="Light up one person's work"></div></div>
+<aside><button id="now" type="button" hidden></button><button id="since" type="button" hidden></button><div id="moments"></div><div id="card" hidden aria-live="polite"></div></aside>
+<div id="forms" role="group" aria-label="Form" hidden></div>
+<div id="bar"><button id="play" type="button">Pause</button><span class="year" id="year"></span><input id="time" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Point in history"><input id="q" type="search" placeholder="Find a branch or file" aria-label="Find a branch or file" list="names"><datalist id="names"></datalist><button id="paper" type="button">Paper</button></div>
+<dialog id="ask" aria-labelledby="atitle"><h2 id="atitle"></h2><p id="atext"></p><button class="act" type="button" id="ano">Cancel</button><button class="act" type="button" id="ayes"></button></dialog><div id="toast" role="status" hidden></div>
+<dialog id="diff" aria-labelledby="dtitle"><header><div><h2 id="dtitle"></h2><p id="dsub"></p></div><button class="act" type="button" id="dfollow">Follow this file</button><button class="act" type="button" id="dclose">Close</button></header><pre id="dbody" tabindex="0"></pre></dialog>
+<div id="msg">Waking up…</div>
+<script src="shape.js"></script><script src="forms.js"></script><script src="render.js"></script><script src="lens.js"></script><script src="more.js"></script><script src="info.js"></script><script src="app.js"></script></body></html>

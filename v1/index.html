@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git graph ideas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 2v12M4 9c0-4 8-1 8-6' fill='none' stroke='%23257de0' stroke-width='2.5' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>Git graph ideas</h1><p id="repo"></p></div>
+  <button id="theme" type="button">Switch theme</button>
+</header>
+<nav id="tabs" role="tablist" aria-label="Visualization"></nav>
+<main>
+  <section id="left">
+    <div id="stage" role="tabpanel"><svg id="svg" viewBox="0 0 1120 600" role="group"></svg></div>
+    <div id="controls">
+      <button id="play" type="button">Replay history</button>
+      <input id="time" type="range" min="1" max="100" step="0.1" value="100" aria-label="Point in history">
+      <output id="date"></output>
+      <label id="ghostwrap"><input type="checkbox" id="ghost"> Preview merges</label>
+    </div>
+    <div id="key"></div>
+  </section>
+  <aside>
+    <h2 id="vname"></h2>
+    <p id="vread"></p>
+    <dl><dt>Good for</dt><dd id="vgood"></dd><dt>Weak at</dt><dd id="vweak"></dd></dl>
+    <div class="row"><h3>Branches</h3><button id="clear" type="button" hidden>Clear focus</button></div>
+    <ul id="list"></ul>
+    <p class="hint">Pick a branch to dim everything except its parents and children.</p>
+  </aside>
+</main>
+<div id="tip" hidden></div>
+<script src="data.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

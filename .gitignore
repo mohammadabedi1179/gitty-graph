@@ -1,0 +1,8 @@
+# Data about the repo you open. It can hold private commit messages, names and file paths.
+history.json
+notes/
+summaries/
+*.tmp
+*.token
+
+__pycache__/
