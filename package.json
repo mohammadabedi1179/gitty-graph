@@ -4,17 +4,24 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "tsc",
-    "build": "tsc && esbuild src/main.ts --bundle --format=iife --target=es2022 --outfile=app.js \"--banner:js=// Built from src/ by 'npm run build'. Change the files there, not this one.\"",
-    "format": "prettier --write src"
+    "start": "node serve.js",
+    "check": "tsc -p . && tsc -p core",
+    "build": "npm run check && npm run build:page && npm run build:serve",
+    "build:page": "esbuild src/main.ts --bundle --format=iife --target=es2022 --outfile=app.js \"--banner:js=// Built from src/ by 'npm run build'. Change the files there, not this one.\"",
+    "build:serve": "esbuild core/serve.ts --bundle --platform=node --format=esm --target=node20 --outfile=serve.js \"--banner:js=// Built from core/ by 'npm run build'. Change the files there, not this one.\"",
+    "format": "prettier --write src core"
   },
   "prettier": {
     "printWidth": 110,
     "singleQuote": true
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -60,7 +60,7 @@ async function start() {
       (new URLSearchParams(location.search).get('repo') || 'history').replace(/[^\w-]/g, '') + '.json',
       { cache: 'no-cache' },
     );
-    if (!r.ok) throw Error('No history found. Run build.py on a repository first.');
+    if (!r.ok) throw Error('No history found. Start the page with: node serve.js /path/to/your/repo');
     load(await r.json());
     resize();
     initGL(buildMesh(), idCount());

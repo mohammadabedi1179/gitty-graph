@@ -8,15 +8,15 @@ See a git repository as a living thing. Branches, commits and merges become an a
 
 ## Start
 
-You need Python 3, a recent git (2.38 or newer) and a browser with WebGL 2. There is nothing to install or build: the finished page is already in the repo.
+You need [Node.js](https://nodejs.org) 20 or newer, a recent git (2.38 or newer) and a browser with WebGL 2. There is nothing else to install or build: the finished app is already in the repo.
 
 ```
 git clone https://github.com/mohammadabedi1179/git-graph-ideas
 cd git-graph-ideas
-python3 serve.py /path/to/your/repo
+node serve.js /path/to/your/repo
 ```
 
-Then open http://localhost:5698. To use another port, add it at the end: `python3 serve.py /path/to/your/repo 8080`.
+Then open http://localhost:5698. To use another port, add it at the end: `node serve.js /path/to/your/repo 8080`.
 
 The branch you are on when you start becomes the main line of the picture.
 
@@ -58,7 +58,7 @@ You can switch, merge and delete branches from the page. It asks first each time
 This works with GitLab. Make an access token with only the `read_api` permission, then run:
 
 ```
-python3 serve.py --gitlab-token /path/to/your/repo
+node serve.js --gitlab-token /path/to/your/repo
 ```
 
 It asks for the token and saves it under `~/.config/git-graph`, in a file only you can read.
@@ -71,34 +71,37 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 
 - The page is only reachable from your own computer.
 - Nothing leaves it unless you connect GitLab or ask for a summary.
-- The app writes what it learns about your repo to `history.json`, `notes/` and `summaries/` in this folder. They can hold private details, so git ignores them. Keep it that way if you share your copy.
+- The app keeps your notes and summaries in `notes/` and `summaries/` in this folder. They can hold private details, so git ignores them. Keep it that way if you share your copy.
 
 ## Files
 
 | File | Job |
 |---|---|
-| `serve.py` | The local server |
-| `build.py` | Reads the history and works out which branch each commit belongs to |
-| `actions.py` | Branch buttons, GitLab and summaries |
+| `core/` | Reads the repo and changes branches, written in TypeScript |
+| `core/history.ts` | Works out which branch each commit belongs to |
+| `core/facts.ts` | Merge forecast, what survived, heaviest files |
+| `core/branches.ts` | The branch buttons and their safety checks |
+| `core/repo.ts` | One open repo: everything the page can ask for |
+| `core/serve.ts` | The local server |
 | `src/` | The page, written in TypeScript |
 | `src/forms/` | The forms, one file each (the coil is in `src/geometry.ts` and `src/scene.ts`) |
 | `src/draw/` | Labels and marks drawn on top of the picture |
 | `src/cards/` | The cards that open when you click something |
 | `src/types.ts` | What every piece of data looks like |
-| `app.js` | The finished page script, built from `src/`. Do not edit it by hand |
+| `app.js`, `serve.js` | The finished page and server, built from `src/` and `core/`. Do not edit them by hand |
 | `flask.json` | The public history of [Flask](https://github.com/pallets/flask), as a large example at `/?repo=flask` |
 
-## Changing the page
+## Changing the app
 
-You only need this to change the page itself. It needs [Node.js](https://nodejs.org).
+You only need this to change the app itself.
 
 ```sh
 npm install      # once
-npm run build    # check the types, then build app.js
+npm run build    # check the types, then build app.js and serve.js
 npm run format   # tidy the code
 ```
 
-Reload the browser to see the change. Commit `app.js` together with your changes in `src/`, so others can still run the page without building it.
+Reload the browser to see a change in `src/`, and restart the app to see one in `core/`. Commit `app.js` and `serve.js` together with your changes, so others can run the app without building it.
 
 ## License
 

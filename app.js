@@ -2275,7 +2275,7 @@
     const h = state.host;
     if (!h.on)
       return showCard(
-        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p><p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>python3 serve.py --gitlab-token ${escapeHtml(state.path)}</code></p><p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
+        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p><p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p><p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
       );
     const t = Object.entries(h.tests ?? {}), bad = t.filter((x) => x[1].status === "failed").map((x) => byHash.get(x[0])).filter((i) => i !== void 0), open = (h.mrs ?? []).filter((m) => m.state === "opened"), rest = (h.mrs ?? []).filter((m) => m.state !== "opened");
     view.marks = { list: t.map((x) => byHash.get(x[0])).filter((i) => i !== void 0), rgb: [0.8, 0.8, 0.8] };
@@ -2776,7 +2776,7 @@
       if (!j.diff.trim()) $("dbody").textContent = "No text changes to show.";
       $("dbody").scrollTop = 0;
     } catch (e) {
-      $("dbody").textContent = `Could not load this change. Start the page with serve.py to read diffs. ${messageOf(e)}`;
+      $("dbody").textContent = `Could not load this change. Start the page with serve.js to read diffs. ${messageOf(e)}`;
     }
   }
 
@@ -3284,7 +3284,7 @@
         (new URLSearchParams(location.search).get("repo") || "history").replace(/[^\w-]/g, "") + ".json",
         { cache: "no-cache" }
       );
-      if (!r.ok) throw Error("No history found. Run build.py on a repository first.");
+      if (!r.ok) throw Error("No history found. Start the page with: node serve.js /path/to/your/repo");
       load(await r.json());
       resize();
       initGL(buildMesh(), idCount());

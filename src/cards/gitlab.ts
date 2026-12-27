@@ -43,7 +43,7 @@ export function showHost() {
   const h = state.host;
   if (!h.on)
     return showCard(
-      `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ''}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p><p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>python3 serve.py --gitlab-token ${escapeHtml(state.path)}</code></p><p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? ' That address has no encryption, so use this on a network you trust.' : ''}</p>`,
+      `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ''}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p><p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p><p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? ' That address has no encryption, so use this on a network you trust.' : ''}</p>`,
     );
   const t = Object.entries(h.tests ?? {}),
     bad = t

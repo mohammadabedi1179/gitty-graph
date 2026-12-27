@@ -38,6 +38,6 @@ export async function showDiff(c: string, path: string, f?: number) {
     $('dbody').scrollTop = 0;
   } catch (e) {
     $('dbody').textContent =
-      `Could not load this change. Start the page with serve.py to read diffs. ${messageOf(e)}`;
+      `Could not load this change. Start the page with serve.js to read diffs. ${messageOf(e)}`;
   }
 }

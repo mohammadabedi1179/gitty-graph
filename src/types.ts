@@ -1,4 +1,5 @@
-// The shapes of the data. Short field names come from history.json, which build.py writes.
+// The shapes of the data, shared by the page (src/) and the core (core/).
+// Short field names come from history.json, which core/history.ts builds.
 
 /** Red, green, blue, each from 0 to 1. */
 export type Color = number[];
@@ -54,11 +55,22 @@ export interface Commit {
   /** files changed */ f?: FileChange[];
   add: number;
   del: number;
-  /** lines changed; missing when build.py could not count them */ lines?: number;
+  /** lines changed; missing when they could not be counted */ lines?: number;
   pos: number;
   /** areas touched, most changed first */ areas: [name: string, weight: number][];
   area: number;
 }
+
+/** A line as history.json stores it. The main line has no fork. */
+export type RawLine = Omit<Pick<Line, 'n' | 'pr' | 'p' | 'f' | 'm' | 'c' | 't0' | 't1' | 'o'>, 'f'> & {
+  f: number | null;
+};
+/** history.json as it is written, before the page works out where everything goes. */
+export type RawHistory = Omit<RepoData, 'b' | 'homes' | 'ch'> & {
+  b: RawLine[];
+  homes: string[];
+  ch: FileChange[][];
+};
 
 /** A line of history: line 0 is the main line, every other one left it at a fork. */
 export interface Line {
