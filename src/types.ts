@@ -216,7 +216,7 @@ export interface Comparison {
   files: [path: string, added: number | null, removed: number | null][];
 }
 type Nothing = Record<string, never>;
-/** Everything the page can ask for: core/answer.ts answers, except the last two, which only VS Code has. */
+/** Everything the page can ask for: core/answer.ts answers, except the last two, which belong to VS Code and the desktop app. */
 export interface Questions {
   history: { args: Nothing; answer: RawHistory };
   state: { args: Nothing; answer: Live };
@@ -231,8 +231,8 @@ export interface Questions {
   branch: { args: { do: Action; name: string; tip: string; on: string }; answer: { done: string } };
   /** Shows a change in the editor. */
   open: { args: { c: string; f: string }; answer: Nothing };
-  /** Asks for a GitLab token. */
-  connect: { args: Nothing; answer: Nothing };
+  /** Saves a GitLab token. VS Code asks for it in its own box. */
+  connect: { args: { token?: string }; answer: Nothing };
 }
 export type Lens = 'branch' | 'area' | 'life';
 export type Action = 'switch' | 'merge' | 'delete' | 'restore';

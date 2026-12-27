@@ -1,14 +1,25 @@
-// Where the page runs: in a browser, talking to the local server, or in a VS Code tab, talking to the extension.
+// Where the page runs: in a browser with the local server, in a VS Code tab, or in the desktop app.
 import type { Questions } from './types';
 
 interface VsCode {
   postMessage(message: unknown): void;
   setState(state: unknown): void;
 }
+/** What desktop/preload.ts puts on the page. */
+export interface Desktop {
+  ask(what: string, args: object): Promise<{ answer: unknown } | { error: string }>;
+}
 declare const acquireVsCodeApi: (() => VsCode) | undefined;
+declare global {
+  interface Window {
+    gitGraph?: Desktop;
+  }
+}
 
 const vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
 export const inVsCode = vscode !== null;
+const desktop = window.gitGraph;
+export const inDesktop = desktop !== undefined;
 
 const waiting = new Map<number, { resolve(answer: never): void; reject(e: Error): void }>();
 let asked = 0;
@@ -36,6 +47,11 @@ export async function ask<K extends keyof Questions>(
       waiting.set(++asked, { resolve, reject });
       vscode.postMessage({ id: asked, what, args });
     });
+  if (desktop) {
+    const reply = await desktop.ask(what, args);
+    if ('error' in reply) throw Error(reply.error);
+    return reply.answer as Questions[K]['answer'];
+  }
   const url = what === 'history' ? 'history.json' : `/api/${what}`,
     r = CHANGES.includes(what)
       ? await fetch(url, {

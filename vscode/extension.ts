@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { changes, reads } from '../core/answer';
+import { answer } from '../core/answer';
 import { Git, Refused } from '../core/git';
 import { saveToken, serverOf } from '../core/gitlab';
 import { Repo } from '../core/repo';
@@ -134,10 +134,10 @@ async function openPanel(context: vscode.ExtensionContext, folder: string, resto
   const ready = repo.open();
   ready.catch((e) => output.error(`${title}: ${e.message}`)); // the page shows it too
 
-  const answer = async (what: string, args: Record<string, unknown>) => {
+  const reply = async (what: string, args: Record<string, unknown>) => {
     await ready;
-    if (Object.hasOwn(reads, what)) return reads[what as keyof typeof reads](repo, args);
-    if (Object.hasOwn(changes, what)) return changes[what as keyof typeof changes](repo, args);
+    const known = await answer(repo, what, args);
+    if (known !== undefined) return known;
     if (what === 'connect') await connect(folder);
     else if (what === 'open') await openChange(repo, String(args.c), String(args.f));
     else throw Error('Unknown question.');
@@ -145,7 +145,7 @@ async function openPanel(context: vscode.ExtensionContext, folder: string, resto
   };
   panel.webview.onDidReceiveMessage(async ({ id, what, args }) => {
     try {
-      await panel.webview.postMessage({ id, answer: await answer(what, args) });
+      await panel.webview.postMessage({ id, answer: await reply(what, args) });
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
       if (open.get(folder)?.repo === repo) await panel.webview.postMessage({ id, error });

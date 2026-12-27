@@ -1,0 +1,11 @@
+{
+  "name": "git-graph-ideas",
+  "productName": "Git Graph Ideas",
+  "version": "0.1.0",
+  "description": "See a git repository as a living picture",
+  "license": "MIT",
+  "homepage": "https://github.com/mohammadabedi1179/git-graph-ideas",
+  "author": "mohammadabedi1179 <mohammadabedi1179@users.noreply.github.com>",
+  "desktopName": "git-graph-ideas.desktop",
+  "main": "dist/main.js"
+}

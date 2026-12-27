@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Git Graph Ideas</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f3ece1;
+        --ink2: #b3aba0;
+        --hair: #f3ece12e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 40px 24px;
+        background: #08090d;
+        color: var(--ink);
+        font:
+          16px/1.5 Lato,
+          'Avenir Next',
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(460px, 100%);
+      }
+      svg {
+        display: block;
+        width: 150px;
+        margin: 0 0 18px -14px;
+      }
+      h1 {
+        font:
+          400 46px/1.05 'Noto Serif Display',
+          Didot,
+          'Iowan Old Style',
+          Palatino,
+          Georgia,
+          serif;
+        margin: 0 0 10px;
+      }
+      p {
+        color: var(--ink2);
+        margin: 0 0 26px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 4px;
+        border-radius: 2px;
+      }
+      #choose {
+        border: 1px solid var(--ink2);
+        border-radius: 6px;
+        padding: 10px 20px;
+      }
+      #choose:hover {
+        border-color: var(--ink);
+      }
+      #problem {
+        color: #ff8f8f;
+        margin: 14px 0 0;
+        min-height: 24px;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--ink2);
+        margin: 18px 0 0;
+      }
+      #recent button {
+        display: block;
+        width: 100%;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--hair);
+      }
+      #recent button:hover {
+        border-color: var(--ink);
+      }
+      #recent small {
+        display: block;
+        color: var(--ink2);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 16 16" fill="none" stroke-width=".55" stroke-linecap="round" aria-hidden="true">
+        <path d="M8 8c0-2 3-2 3 .5S8 13 5.5 11.5 2.5 5 6 3s8 .5 8 5" stroke="#ffc47a" />
+        <path d="M4 5C1.5 6 1 10 4.2 11" stroke="#a996ff" />
+        <path d="M10.5 2.6C13 .8 15.5 3 13.800 6" stroke="#6ff0e6" />
+      </svg>
+      <h1>Git Graph Ideas</h1>
+      <p>See a git repo as a living picture. Pick the folder of any project that uses git.</p>
+      <button id="choose" type="button">Open a repo</button>
+      <p id="problem" role="alert"></p>
+      <section id="before" hidden>
+        <h2>Opened before</h2>
+        <div id="recent"></div>
+      </section>
+    </main>
+    <script src="start.js"></script>
+  </body>
+</html>

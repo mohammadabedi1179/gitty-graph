@@ -45,6 +45,12 @@ export const changes: Pick<Answerer, 'note' | 'summary' | 'branch'> = {
   }),
 };
 
+/** Answers any question by its name. Undefined if there is no such question. */
+export async function answer(repo: Repo, what: string, args: Args): Promise<unknown> {
+  if (Object.hasOwn(reads, what)) return reads[what as keyof typeof reads](repo, args);
+  if (Object.hasOwn(changes, what)) return changes[what as keyof typeof changes](repo, args);
+}
+
 /** The HTTP status that fits an error. */
 export const statusOf = (e: unknown) =>
   e instanceof Unreadable ? 400 : e instanceof NotFound ? 404 : e instanceof Refused ? 409 : 500;

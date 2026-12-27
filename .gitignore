@@ -12,3 +12,7 @@ node_modules/
 vscode/dist/
 vscode/LICENSE
 *.vsix
+
+# The desktop app, built by npm run package:desktop
+desktop/dist/
+desktop/out/

@@ -586,6 +586,8 @@
   // src/host.ts
   var vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null;
   var inVsCode = vscode !== null;
+  var desktop = window.gitGraph;
+  var inDesktop = desktop !== void 0;
   var waiting = /* @__PURE__ */ new Map();
   var asked = 0;
   if (vscode) {
@@ -604,6 +606,11 @@
         waiting.set(++asked, { resolve, reject });
         vscode.postMessage({ id: asked, what, args });
       });
+    if (desktop) {
+      const reply = await desktop.ask(what, args);
+      if ("error" in reply) throw Error(reply.error);
+      return reply.answer;
+    }
     const url = what === "history" ? "history.json" : `/api/${what}`, r = CHANGES.includes(what) ? await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2074,7 +2081,7 @@
     if (s.do) confirmAction(s.do, s.name);
     else if (s.sum) askSummary(b);
     else if (s.person) showPerson(+s.person);
-    else if ("connect" in s) void ask("connect", {});
+    else if ("connect" in s) void connectHost(b);
     else return false;
     return true;
   }
@@ -2360,13 +2367,22 @@
     const h = state.host;
     if (!h.on)
       return showCard(
-        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p>${inVsCode ? '<p>2. <button class="act" type="button" data-connect style="margin:0">Paste the token</button> in the box VS Code opens.</p>' : `<p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p>`}<p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
+        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p>${inVsCode ? '<p>2. <button class="act" type="button" data-connect style="margin:0">Paste the token</button> in the box VS Code opens.</p>' : inDesktop ? '<p>2. <label for="token">Paste the token here:</label><input id="token" type="password" autocomplete="off"><button class="act" type="button" data-connect>Save token</button></p>' : `<p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p>`}<p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
       );
     const t = Object.entries(h.tests ?? {}), bad = t.filter((x) => x[1].status === "failed").map((x) => byHash.get(x[0])).filter((i) => i !== void 0), open = (h.mrs ?? []).filter((m) => m.state === "opened"), rest = (h.mrs ?? []).filter((m) => m.state !== "opened");
     view.marks = { list: t.map((x) => byHash.get(x[0])).filter((i) => i !== void 0), rgb: [0.8, 0.8, 0.8] };
     showCard(
       `<h2 style="font-size:27px">Merge requests</h2><p>${open.length ? `${number(open.length)} open.` : "None are open."} ${t.length ? `Tests ran on ${plural(t.length, "commit")}.` : "No test runs were found in GitLab."}</p><ol>${open.map(requestRow).join("")}${rest.slice(0, 30).map(requestRow).join("")}</ol>${bad.length ? `<p>Tests failed on:</p><ol>${bad.map((i) => commitRow(i)).join("")}</ol>` : ""}`
     );
+  }
+  async function connectHost(b) {
+    const box = document.querySelector("#token");
+    try {
+      await ask("connect", box ? { token: box.value } : {});
+      if (box) b.parentElement.textContent = "Saved. Merge requests show up in a few seconds.";
+    } catch (e) {
+      b.textContent = messageOf(e);
+    }
   }
   function hostNote(n) {
     const l = (live?.host?.mrs || []).filter((m) => m.src === n);

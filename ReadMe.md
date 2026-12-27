@@ -34,6 +34,22 @@ code --install-extension git-graph-ideas.vsix
 
 Then open a folder with a git repo and click the spiral at the top of the Source Control view, or run **Git Graph Ideas: Show the Living Graph** from the Command Palette. It needs no port, follows your light or dark theme, and opens changes in VS Code's own compare view. Notes and summaries are kept separately from the browser version's.
 
+## As a desktop app
+
+The same app also runs in its own window on Linux and Mac, with a start screen, recent repos and a menu. There are no downloads yet, so build it on the kind of computer you want it for. This needs Node.js 22.12 or newer:
+
+```sh
+npm install
+npm run package:desktop
+```
+
+The finished app is in `desktop/out/`:
+
+- **Linux:** install the `.deb` on Ubuntu or Debian. On other systems, make the `.AppImage` executable and run it.
+- **Mac:** open the `.dmg`. The app isn't registered with Apple, so a copy you download is blocked the first time. To allow it, go to System Settings, Privacy & Security, and choose Open Anyway.
+
+You can also start it with a folder: `git-graph-ideas /path/to/your/repo`. Notes and summaries are kept separately from the browser version's.
+
 ## Six forms
 
 | Form | How to read it |
@@ -96,15 +112,16 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 | `core/facts.ts` | Merge forecast, what survived, heaviest files |
 | `core/branches.ts` | The branch buttons and their safety checks |
 | `core/repo.ts` | One open repo: everything the page can ask for |
-| `core/answer.ts` | Answers the page's questions, for the server and for VS Code |
+| `core/answer.ts` | Answers the page's questions, for the server, VS Code and the desktop app |
 | `core/serve.ts` | The local server |
 | `src/` | The page, written in TypeScript |
 | `src/forms/` | The forms, one file each (the coil is in `src/geometry.ts` and `src/scene.ts`) |
 | `src/draw/` | Labels and marks drawn on top of the picture |
 | `src/cards/` | The cards that open when you click something |
-| `src/host.ts` | Talks to the local server or to VS Code |
+| `src/host.ts` | Talks to the local server, VS Code or the desktop app |
 | `src/types.ts` | What every piece of data looks like |
 | `vscode/` | The VS Code extension |
+| `desktop/` | The desktop app, and `test.mjs`, which tries out a finished one |
 | `app.js`, `serve.js` | The finished page and server, built from `src/` and `core/`. Do not edit them by hand |
 | `flask.json` | The public history of [Flask](https://github.com/pallets/flask), as a large example at `/?repo=flask` |
 
@@ -115,6 +132,7 @@ You only need this to change the app itself.
 ```sh
 npm install      # once
 npm run build    # check the types, then build app.js and serve.js
+npm run desktop  # build, then start the desktop app
 npm run format   # tidy the code
 ```
 

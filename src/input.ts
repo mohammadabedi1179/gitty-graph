@@ -6,13 +6,14 @@ import { pickBranch, pickLine } from './cards/branch';
 import { cardClick, showWhole, syncPressed } from './cards/card';
 import { showCommit } from './cards/commit';
 import { findFile, followFile } from './cards/file';
+import { connectHost } from './cards/gitlab';
 import { showPerson } from './cards/people';
 import { askSummary } from './cards/summary';
 import { showWork } from './cards/work';
 import { overBud } from './draw/overlay';
 import { canvas } from './gpu';
 import { branches, isFolded, lines, podMode } from './history';
-import { ask, onTheme } from './host';
+import { onTheme } from './host';
 import { showArea } from './lens';
 import { nearestCommit, nearestId } from './scene';
 import { stories } from './stories';
@@ -25,7 +26,7 @@ export function moreCardClick(b: HTMLElement) {
   if (s.do) confirmAction(s.do as 'switch' | 'merge' | 'delete', s.name!);
   else if (s.sum) askSummary(b as HTMLButtonElement);
   else if (s.person) showPerson(+s.person);
-  else if ('connect' in s) void ask('connect', {});
+  else if ('connect' in s) void connectHost(b);
   else return false;
   return true;
 }

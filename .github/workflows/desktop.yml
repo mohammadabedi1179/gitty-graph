@@ -1,0 +1,45 @@
+# Builds the desktop apps and tests each one. Start it from the Actions tab, or by pushing a tag like v0.1.0.
+name: Desktop apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-latest, pack: --linux }
+          - { name: mac, os: macos-latest, pack: --mac --arm64 --x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run package:desktop -- ${{ matrix.pack }}
+      - name: Test the Linux app
+        if: matrix.name == 'linux'
+        run: |
+          mkdir pictures
+          PICTURES=pictures xvfb-run -a node desktop/test.mjs "$(ls "$PWD"/desktop/out/*.AppImage)" --use-angle=swiftshader --enable-unsafe-swiftshader
+      - name: Test the Mac app
+        if: matrix.name == 'mac'
+        run: |
+          mkdir pictures
+          app="desktop/out/mac-arm64/Git Graph Ideas.app"
+          codesign --verify --deep --strict "$app"
+          PICTURES=pictures node desktop/test.mjs "$app/Contents/MacOS/Git Graph Ideas" --use-angle=swiftshader --enable-unsafe-swiftshader
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            desktop/out/*.deb
+            desktop/out/*.AppImage
+            desktop/out/*.dmg
+            pictures/
