@@ -84,3 +84,7 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 | `lens.js`, `info.js`, `more.js`, `app.js` | The page and everything you can click |
 | `flask.json` | The public history of [Flask](https://github.com/pallets/flask), as a large example at `/?repo=flask` |
 | `v1/`, `v2/` | Earlier experiments |
+
+## License
+
+[MIT](LICENSE)
