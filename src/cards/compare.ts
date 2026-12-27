@@ -1,9 +1,9 @@
 // Compare two points.
+import { ask } from '../host';
 import { clearSelection, commitRow, fileRow, showCard } from './card';
 import { commits, lines, repo } from '../history';
 import { escapeHtml, generatedFile, last, messageOf, number, plural, plusMinus } from '../util';
 import { view } from '../view';
-import type { Comparison } from '../types';
 
 const pointName = (i: number) => {
   const r = repo.refs.find((r) => r[1] === i);
@@ -30,9 +30,7 @@ export async function showCompare(a: number, b: number) {
     mine = view.link;
   showCard(title + '<p>Comparing…</p>');
   try {
-    const r = await fetch(`/api/compare?a=${commits[a].h}&b=${commits[b].h}`),
-      j: Comparison & { error?: string } = await r.json();
-    if (!r.ok) throw Error(j.error);
+    const j = await ask('compare', { a: commits[a].h, b: commits[b].h });
     if (view.link !== mine) return;
     const fs = j.files.sort((x, y) => (y[1] || 0) + (y[2] || 0) - (x[1] || 0) - (x[2] || 0)),
       code = fs.filter((f) => !generatedFile.test(f[0])),

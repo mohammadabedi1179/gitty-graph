@@ -4,12 +4,14 @@ import { drawLabels } from './draw/labels';
 import { forms } from './forms/index';
 import { gl, gpu, initGL, render, uploadLit } from './gpu';
 import { idCount, load, podMode } from './history';
+import { ask } from './host';
 import { listen } from './input';
 import { startLive } from './live';
 import { buildMesh } from './mesh';
 import { prepare, setForm } from './scene';
 import { messageOf, buttonOf, $, reducedMotion } from './util';
 import { syncBar, view } from './view';
+import type { RepoData } from './types';
 
 let lastFrame = 0;
 
@@ -53,15 +55,19 @@ function frame(t: number) {
   requestAnimationFrame(frame);
 }
 
+/** The open repo, or an example file with `?repo=`. */
+async function readHistory(): Promise<RepoData> {
+  const example = new URLSearchParams(location.search).get('repo')?.replace(/[^\w-]/g, '');
+  if (!example) return (await ask('history', {})) as RepoData;
+  const r = await fetch(`${example}.json`, { cache: 'no-cache' });
+  if (!r.ok) throw Error('That example was not found.');
+  return r.json();
+}
+
 async function start() {
   try {
     if (!gl) throw Error('This page needs WebGL 2, which this browser has turned off.');
-    const r = await fetch(
-      (new URLSearchParams(location.search).get('repo') || 'history').replace(/[^\w-]/g, '') + '.json',
-      { cache: 'no-cache' },
-    );
-    if (!r.ok) throw Error('No history found. Start the page with: node serve.js /path/to/your/repo');
-    load(await r.json());
+    load(await readHistory());
     resize();
     initGL(buildMesh(), idCount());
     prepare();

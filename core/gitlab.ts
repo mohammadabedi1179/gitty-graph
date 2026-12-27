@@ -71,7 +71,7 @@ interface ApiPipeline {
 
 export class GitLab {
   data: Host = { on: false };
-  private next = 0;
+  /** when to ask again */ next = 0;
   constructor(private git: Git) {}
 
   /** Asks again when it is time to. */

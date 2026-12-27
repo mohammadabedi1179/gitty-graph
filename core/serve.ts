@@ -8,6 +8,7 @@ import readline from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
+import { changes, reads, statusOf, Unreadable } from './answer';
 import { Git, Refused } from './git';
 import { saveToken, serverOf } from './gitlab';
 import { Repo } from './repo';
@@ -36,24 +37,15 @@ function server(repo: Repo, port: number) {
   const reply = (res: http.ServerResponse, body: unknown, code = 200) =>
     send(res, code, 'application/json', JSON.stringify(body));
 
+  /** The question in a path like /api/state, if it is one of ours. */
+  const pick = <T extends object>(from: T, url: URL): T[keyof T] | undefined => {
+    const what = url.pathname === '/history.json' ? 'history' : url.pathname.replace(/^\/api\//, '');
+    return Object.hasOwn(from, what) ? from[what as keyof T] : undefined;
+  };
+
   async function get(res: http.ServerResponse, url: URL) {
-    const ask = (key: string) => url.searchParams.get(key) ?? '';
-    switch (url.pathname) {
-      case '/history.json':
-        return reply(res, repo.history);
-      case '/api/state':
-        return reply(res, await repo.state());
-      case '/api/more':
-        return reply(res, repo.more);
-      case '/api/compare': {
-        const r = await repo.compare(ask('a'), ask('b'));
-        return reply(res, r ?? { error: 'Those commits were not found.' }, r ? 200 : 404);
-      }
-      case '/api/diff': {
-        const r = await repo.diff(ask('c'), ask('f'));
-        return reply(res, r ?? { error: 'That change was not found.' }, r ? 200 : 404);
-      }
-    }
+    const read = pick(reads, url);
+    if (read) return reply(res, await read(repo, Object.fromEntries(url.searchParams)));
     const file = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
     if (!file) return send(res, 404, 'text/plain', 'Not found');
     send(res, 200, file[1], await readFile(path.join(HERE, file[0])));
@@ -62,31 +54,18 @@ function server(repo: Repo, port: number) {
   async function post(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
     const size = Number(req.headers['content-length'] ?? 0);
     if (!(size > 0 && size < 20_000)) return reply(res, { error: 'That is too long.' }, 413);
+    const change = pick(changes, url);
+    if (!change) return send(res, 404, 'text/plain', 'Not found');
     const parts: Buffer[] = [];
     for await (const part of req) parts.push(part);
-    let d: Record<string, unknown>;
-    const text = (key: string) => {
-      const v = d[key];
-      if (typeof v !== 'string') throw new TypeError(`${key} is missing`);
-      return v;
-    };
+    let args: unknown;
     try {
-      d = JSON.parse(Buffer.concat(parts).toString());
-      if (typeof d !== 'object' || !d) throw new TypeError('Not an object');
-      switch (url.pathname) {
-        case '/api/note':
-          return reply(res, { notes: await repo.note(text('c'), text('text')) });
-        case '/api/summary':
-          return reply(res, { text: await repo.summary(text('name'), text('tip')) });
-        case '/api/branch':
-          return reply(res, { done: await repo.act(text('do'), text('name'), text('tip'), text('on')) });
-      }
-    } catch (e) {
-      if (e instanceof SyntaxError || e instanceof TypeError)
-        return reply(res, { error: 'That request could not be read.' }, 400);
-      throw e;
+      args = JSON.parse(Buffer.concat(parts).toString());
+    } catch {
+      args = null;
     }
-    send(res, 404, 'text/plain', 'Not found');
+    if (typeof args !== 'object' || !args) throw new Unreadable('That request could not be read.');
+    reply(res, await change(repo, args as Record<string, unknown>));
   }
 
   return http.createServer(async (req, res) => {
@@ -102,7 +81,7 @@ function server(repo: Repo, port: number) {
       await (req.method === 'GET' ? get(res, url) : post(req, res, url));
     } catch (e) {
       if (res.headersSent || res.destroyed) return;
-      reply(res, { error: e instanceof Error ? e.message : String(e) }, e instanceof Refused ? 409 : 500);
+      reply(res, { error: e instanceof Error ? e.message : String(e) }, statusOf(e));
     }
   });
 }

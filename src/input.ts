@@ -12,6 +12,7 @@ import { showWork } from './cards/work';
 import { overBud } from './draw/overlay';
 import { canvas } from './gpu';
 import { branches, isFolded, lines, podMode } from './history';
+import { ask, onTheme } from './host';
 import { showArea } from './lens';
 import { nearestCommit, nearestId } from './scene';
 import { stories } from './stories';
@@ -24,6 +25,7 @@ export function moreCardClick(b: HTMLElement) {
   if (s.do) confirmAction(s.do as 'switch' | 'merge' | 'delete', s.name!);
   else if (s.sum) askSummary(b as HTMLButtonElement);
   else if (s.person) showPerson(+s.person);
+  else if ('connect' in s) void ask('connect', {});
   else return false;
   return true;
 }
@@ -122,12 +124,13 @@ export function listen() {
     view.now = +$('time').value;
     syncBar();
   };
-  $('paper').onclick = () => {
-    const on = !view.paperGoal;
+  const usePaper = (on: boolean) => {
     view.paperGoal = on ? 1 : 0;
     document.documentElement.toggleAttribute('data-paper', on);
     $('paper').textContent = on ? 'Night' : 'Paper';
   };
+  $('paper').onclick = () => usePaper(!view.paperGoal);
+  onTheme(usePaper);
   $('people').onclick = (e) => {
     const b = buttonOf(e);
     if (!b) return;

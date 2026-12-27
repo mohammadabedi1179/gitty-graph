@@ -45,15 +45,6 @@
   var clamp01 = (v) => Math.max(0, Math.min(1, v));
   var fileSize = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
   var percent = (a, b) => a && a / b < 0.01 ? "under 1%" : Math.round(a / b * 100) + "%";
-  async function postJson(path, body) {
-    const r = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }), j = await r.json();
-    if (!r.ok) throw Error(j.error);
-    return j;
-  }
   var plusMinus = (a, d) => `<span class="pm"><i>+${number(a)}</i> <u>\u2212${number(d)}</u></span>`;
   var sizeText = (c) => c.lines ? `${plusMinus(c.add, c.del)}, ` : "";
   var fileName = (p) => p.slice(p.lastIndexOf("/") + 1);
@@ -592,6 +583,45 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  // src/host.ts
+  var vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null;
+  var inVsCode = vscode !== null;
+  var waiting = /* @__PURE__ */ new Map();
+  var asked = 0;
+  if (vscode) {
+    vscode.setState({ repo: document.documentElement.dataset.repo });
+    addEventListener("message", ({ data }) => {
+      const mine = waiting.get(data?.id);
+      if (!mine) return;
+      waiting.delete(data.id);
+      data.error === void 0 ? mine.resolve(data.answer) : mine.reject(Error(data.error));
+    });
+  }
+  var CHANGES = ["note", "summary", "branch"];
+  async function ask(what, args) {
+    if (vscode)
+      return new Promise((resolve, reject) => {
+        waiting.set(++asked, { resolve, reject });
+        vscode.postMessage({ id: asked, what, args });
+      });
+    const url = what === "history" ? "history.json" : `/api/${what}`, r = CHANGES.includes(what) ? await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args)
+    }) : await fetch(`${url}?${new URLSearchParams(args)}`, { cache: "no-cache" }), answer = await r.json();
+    if (!r.ok) throw Error(answer.error);
+    return answer;
+  }
+  function onTheme(use) {
+    if (!vscode) return;
+    const body = document.body, isLight = () => /\bvscode-(light|high-contrast-light)\b/.test(body.className);
+    let was = isLight();
+    if (was) use(true);
+    new MutationObserver(() => {
+      if (isLight() !== was) use(was = !was);
+    }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  }
+
   // src/cards/activity.ts
   var dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   var heatSlots = [];
@@ -892,7 +922,7 @@
     $("ayes").disabled = true;
     $("atext").textContent = "Working\u2026";
     try {
-      const j = await postJson("/api/branch", {
+      const j = await ask("branch", {
         do: d,
         name: n,
         tip: state.heads[n] || "",
@@ -943,7 +973,7 @@
     b.disabled = true;
     b.textContent = "Reading the commits\u2026";
     try {
-      const j = await postJson("/api/summary", { name: q.n, tip: commits[last(q.c)].h });
+      const j = await ask("summary", { name: q.n, tip: commits[last(q.c)].h });
       state.summaries = { ...state.summaries, [k]: j.text };
       if (view.pick === q.i && view.commit < 0 && !view.link) pickBranch(q.i, false);
     } catch (e) {
@@ -2044,6 +2074,7 @@
     if (s.do) confirmAction(s.do, s.name);
     else if (s.sum) askSummary(b);
     else if (s.person) showPerson(+s.person);
+    else if ("connect" in s) void ask("connect", {});
     else return false;
     return true;
   }
@@ -2132,12 +2163,13 @@
       view.now = +$("time").value;
       syncBar();
     };
-    $("paper").onclick = () => {
-      const on = !view.paperGoal;
+    const usePaper = (on) => {
       view.paperGoal = on ? 1 : 0;
       document.documentElement.toggleAttribute("data-paper", on);
       $("paper").textContent = on ? "Night" : "Paper";
     };
+    $("paper").onclick = () => usePaper(!view.paperGoal);
+    onTheme(usePaper);
     $("people").onclick = (e) => {
       const b = buttonOf(e);
       if (!b) return;
@@ -2233,9 +2265,7 @@
     try {
       const gap = Date.now() - lastPoll;
       lastPoll = Date.now();
-      const r = await fetch("/api/state");
-      if (!r.ok) return;
-      const s = await r.json();
+      const s = await ask("state", {});
       if (s.repo !== repo.repo) return;
       const first = !live, sig = (s2) => JSON.stringify([s2?.health, s2?.host]), h = sig(live);
       live = s;
@@ -2246,7 +2276,8 @@
       liveVersion = s.version;
       if (first) loadSeen();
       if (s.more && s.more !== facts?.version) {
-        facts = await (await fetch("/api/more")).json();
+        const more = await ask("more", {});
+        facts = "version" in more ? more : null;
         if (view.lens === "life") setLens("life");
         listStories();
       }
@@ -2258,8 +2289,8 @@
     }
   }
   async function adoptNew(watched) {
-    const old = new Set(commits.map((c) => c.h)), d = await (await fetch("history.json", { cache: "no-cache" })).json();
-    load(d);
+    const old = new Set(commits.map((c) => c.h)), history2 = await ask("history", {});
+    load(history2);
     if (!podMode) return location.reload();
     indexHashes();
     forgetTrail();
@@ -2329,7 +2360,7 @@
     const h = state.host;
     if (!h.on)
       return showCard(
-        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p><p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p><p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
+        `<h2 style="font-size:27px">Connect GitLab</h2>${h.error ? `<p><strong>${escapeHtml(h.error)}</strong></p>` : ""}<p>Merge requests and test results state on ${escapeHtml(h.host)}. To show them here:</p><p>1. In GitLab, open your profile settings and make an access token with only the <strong>read_api</strong> permission.</p>${inVsCode ? '<p>2. <button class="act" type="button" data-connect style="margin:0">Paste the token</button> in the box VS Code opens.</p>' : `<p>2. In a terminal, in this app's folder, run this and paste the token there:</p><p><code>node serve.js --gitlab-token ${escapeHtml(state.path)}</code></p>`}<p>It is saved in a file only you can read, and sent only to ${escapeHtml(h.host)}.${h.plain ? " That address has no encryption, so use this on a network you trust." : ""}</p>`
       );
     const t = Object.entries(h.tests ?? {}), bad = t.filter((x) => x[1].status === "failed").map((x) => byHash.get(x[0])).filter((i) => i !== void 0), open = (h.mrs ?? []).filter((m) => m.state === "opened"), rest = (h.mrs ?? []).filter((m) => m.state !== "opened");
     view.marks = { list: t.map((x) => byHash.get(x[0])).filter((i) => i !== void 0), rgb: [0.8, 0.8, 0.8] };
@@ -2406,13 +2437,7 @@
     const b = document.querySelector("[data-note]"), text = $("note").value;
     b.textContent = "Saving\u2026";
     try {
-      const r = await fetch("/api/note", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ c: h, text })
-      }), j = await r.json();
-      if (!r.ok) throw Error(j.error);
-      state.notes = j.notes;
+      state.notes = (await ask("note", { c: h, text })).notes;
       b.textContent = text.trim() ? "Saved" : "Removed";
       listStories();
       setTimeout(() => b.textContent = "Save note", 1800);
@@ -2763,8 +2788,7 @@
     const title = `<h2 style="font-size:24px">${escapeHtml(pointName(a))} to ${escapeHtml(pointName(b))}</h2>`, mine = view.link;
     showCard(title + "<p>Comparing\u2026</p>");
     try {
-      const r = await fetch(`/api/compare?a=${commits[a].h}&b=${commits[b].h}`), j = await r.json();
-      if (!r.ok) throw Error(j.error);
+      const j = await ask("compare", { a: commits[a].h, b: commits[b].h });
       if (view.link !== mine) return;
       const fs = j.files.sort((x, y) => (y[1] || 0) + (y[2] || 0) - (x[1] || 0) - (x[2] || 0)), code = fs.filter((f) => !generatedFile.test(f[0])), list = code.length ? code : fs;
       showCard(`${title}<p>${j.left ? `They split apart: ${plural(j.left, "commit")} only on the first, ${number(j.right)} only on the second.` : `${plural(j.right, "commit")} apart, in a straight line.`}</p>
@@ -2818,11 +2842,18 @@
       d.close();
       if (f !== void 0) followFile(f);
     };
+    $("dopen").hidden = !inVsCode;
+    $("dopen").onclick = async () => {
+      try {
+        await ask("open", { c, f: path });
+        d.close();
+      } catch (e) {
+        $("dsub").textContent = messageOf(e);
+      }
+    };
     d.showModal();
     try {
-      const r = await fetch(`/api/diff?c=${encodeURIComponent(c)}&f=${encodeURIComponent(path)}`), j = await r.json();
-      if (!r.ok) throw Error(j.error);
-      const all = j.diff.split("\n"), start2 = all.findIndex((l) => l.startsWith("@@")), lines2 = start2 > 0 ? all.slice(start2) : all.filter((l) => !/^(index|diff|---|\+\+\+) /.test(l)), box = document.createDocumentFragment();
+      const j = await ask("diff", { c, f: path }), all = j.diff.split("\n"), start2 = all.findIndex((l) => l.startsWith("@@")), lines2 = start2 > 0 ? all.slice(start2) : all.filter((l) => !/^(index|diff|---|\+\+\+) /.test(l)), box = document.createDocumentFragment();
       for (const l of lines2.slice(0, 4e3)) {
         const s = document.createElement("span");
         s.textContent = l || " ";
@@ -2839,7 +2870,7 @@
       if (!j.diff.trim()) $("dbody").textContent = "No text changes to show.";
       $("dbody").scrollTop = 0;
     } catch (e) {
-      $("dbody").textContent = `Could not load this change. Start the page with serve.js to read diffs. ${messageOf(e)}`;
+      $("dbody").textContent = `Could not load this change. ${messageOf(e)}`;
     }
   }
 
@@ -3346,15 +3377,17 @@
     drawLabels();
     requestAnimationFrame(frame);
   }
+  async function readHistory() {
+    const example = new URLSearchParams(location.search).get("repo")?.replace(/[^\w-]/g, "");
+    if (!example) return await ask("history", {});
+    const r = await fetch(`${example}.json`, { cache: "no-cache" });
+    if (!r.ok) throw Error("That example was not found.");
+    return r.json();
+  }
   async function start() {
     try {
       if (!gl) throw Error("This page needs WebGL 2, which this browser has turned off.");
-      const r = await fetch(
-        (new URLSearchParams(location.search).get("repo") || "history").replace(/[^\w-]/g, "") + ".json",
-        { cache: "no-cache" }
-      );
-      if (!r.ok) throw Error("No history found. Start the page with: node serve.js /path/to/your/repo");
-      load(await r.json());
+      load(await readHistory());
       resize();
       initGL(buildMesh(), idCount());
       prepare();

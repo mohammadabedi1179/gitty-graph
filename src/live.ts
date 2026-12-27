@@ -1,6 +1,7 @@
 // Keeps up with the repo while the page is open.
 import { showNow, showWork } from './cards/work';
 import { branches, commits, forgetTrail, indexHashes, load, podMode, repo } from './history';
+import { ask } from './host';
 import { startMore } from './input';
 import { legend, setLens } from './lens';
 import { podSetup, setForm } from './scene';
@@ -33,9 +34,7 @@ export async function poll() {
   try {
     const gap = Date.now() - lastPoll;
     lastPoll = Date.now();
-    const r = await fetch('/api/state');
-    if (!r.ok) return;
-    const s: Live = await r.json();
+    const s = await ask('state', {});
     if (s.repo !== repo.repo) return;
     const first = !live,
       sig = (s: Live | null) => JSON.stringify([s?.health, s?.host]),
@@ -48,7 +47,8 @@ export async function poll() {
     liveVersion = s.version;
     if (first) loadSeen();
     if (s.more && s.more !== facts?.version) {
-      facts = await (await fetch('/api/more')).json();
+      const more = await ask('more', {});
+      facts = 'version' in more ? (more as Facts) : null;
       if (view.lens === 'life') setLens('life');
       listStories();
     }
@@ -64,8 +64,8 @@ export async function poll() {
 async function adoptNew(watched: boolean) {
   // history moved: rebuild, then let only the new part grow in
   const old = new Set(commits.map((c) => c.h)),
-    d: RepoData = await (await fetch('history.json', { cache: 'no-cache' })).json();
-  load(d);
+    history = await ask('history', {});
+  load(history as RepoData);
   if (!podMode) return location.reload();
   indexHashes();
   forgetTrail();

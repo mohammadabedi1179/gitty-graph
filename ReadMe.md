@@ -22,6 +22,18 @@ The branch you are on when you start becomes the main line of the picture.
 
 Git does not record which branch a commit was made on. The app works it out from git's log on your computer, and in a fresh clone from merges and branch names. A project with many branches shows the 24 most important ones by name. Smaller ones take the color of the branch they joined, and you can still search for them.
 
+## In VS Code
+
+The same app also runs in a VS Code tab, on Linux, Mac and Windows. It isn't in the VS Code Marketplace yet, so build it once:
+
+```sh
+npm install
+npm run package:vscode
+code --install-extension git-graph-ideas.vsix
+```
+
+Then open a folder with a git repo and click the spiral at the top of the Source Control view, or run **Git Graph Ideas: Show the Living Graph** from the Command Palette. It needs no port, follows your light or dark theme, and opens changes in VS Code's own compare view. Notes and summaries are kept separately from the browser version's.
+
 ## Six forms
 
 | Form | How to read it |
@@ -84,12 +96,15 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 | `core/facts.ts` | Merge forecast, what survived, heaviest files |
 | `core/branches.ts` | The branch buttons and their safety checks |
 | `core/repo.ts` | One open repo: everything the page can ask for |
+| `core/answer.ts` | Answers the page's questions, for the server and for VS Code |
 | `core/serve.ts` | The local server |
 | `src/` | The page, written in TypeScript |
 | `src/forms/` | The forms, one file each (the coil is in `src/geometry.ts` and `src/scene.ts`) |
 | `src/draw/` | Labels and marks drawn on top of the picture |
 | `src/cards/` | The cards that open when you click something |
+| `src/host.ts` | Talks to the local server or to VS Code |
 | `src/types.ts` | What every piece of data looks like |
+| `vscode/` | The VS Code extension |
 | `app.js`, `serve.js` | The finished page and server, built from `src/` and `core/`. Do not edit them by hand |
 | `flask.json` | The public history of [Flask](https://github.com/pallets/flask), as a large example at `/?repo=flask` |
 

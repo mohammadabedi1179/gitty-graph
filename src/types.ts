@@ -215,6 +215,25 @@ export interface Comparison {
   /** path, lines added, lines removed; null for binary files */
   files: [path: string, added: number | null, removed: number | null][];
 }
+type Nothing = Record<string, never>;
+/** Everything the page can ask for: core/answer.ts answers, except the last two, which only VS Code has. */
+export interface Questions {
+  history: { args: Nothing; answer: RawHistory };
+  state: { args: Nothing; answer: Live };
+  /** Empty until the slower facts are ready. */
+  more: { args: Nothing; answer: Facts | Nothing };
+  compare: { args: { a: string; b: string }; answer: Comparison };
+  /** `c` is a commit, two joined by `..`, or `work` for changes that are not committed; `f` is the file. */
+  diff: { args: { c: string; f: string }; answer: { diff: string; cut: boolean } };
+  note: { args: { c: string; text: string }; answer: { notes: Record<string, string> } };
+  summary: { args: { name: string; tip: string }; answer: { text: string } };
+  /** `tip` and `on` are the last commit and current branch as the page shows them. */
+  branch: { args: { do: Action; name: string; tip: string; on: string }; answer: { done: string } };
+  /** Shows a change in the editor. */
+  open: { args: { c: string; f: string }; answer: Nothing };
+  /** Asks for a GitLab token. */
+  connect: { args: Nothing; answer: Nothing };
+}
 export type Lens = 'branch' | 'area' | 'life';
 export type Action = 'switch' | 'merge' | 'delete' | 'restore';
 

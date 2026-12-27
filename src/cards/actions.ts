@@ -3,7 +3,8 @@ import { showWhole } from './card';
 import { workSummary } from './work';
 import { repo } from '../history';
 import { live, needLive, poll } from '../live';
-import { messageOf, $, escapeHtml, plural, postJson } from '../util';
+import { ask } from '../host';
+import { messageOf, $, escapeHtml, plural } from '../util';
 import type { Action } from '../types';
 
 const isLocal = (n: string) => live && live.heads && Object.hasOwn(live.heads, n);
@@ -72,7 +73,7 @@ async function runAction(d: Action, n: string) {
   $('ayes').disabled = true;
   $('atext').textContent = 'Working…';
   try {
-    const j = await postJson<{ done: string }>('/api/branch', {
+    const j = await ask('branch', {
       do: d,
       name: n,
       tip: state.heads[n] || '',

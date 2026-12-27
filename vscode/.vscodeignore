@@ -1,0 +1,6 @@
+**
+!dist/**
+!icons/*.svg
+!package.json
+!README.md
+!LICENSE

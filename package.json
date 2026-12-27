@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "node serve.js",
-    "check": "tsc -p . && tsc -p core",
+    "check": "tsc -p . && tsc -p core && tsc -p vscode",
     "build": "npm run check && npm run build:page && npm run build:serve",
     "build:page": "esbuild src/main.ts --bundle --format=iife --target=es2022 --outfile=app.js \"--banner:js=// Built from src/ by 'npm run build'. Change the files there, not this one.\"",
     "build:serve": "esbuild core/serve.ts --bundle --platform=node --format=esm --target=node20 --outfile=serve.js \"--banner:js=// Built from core/ by 'npm run build'. Change the files there, not this one.\"",
-    "format": "prettier --write src core"
+    "format": "prettier --write src core vscode",
+    "build:vscode": "esbuild vscode/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --minify --outfile=vscode/dist/extension.js && node -e \"for (const f of ['app.js','index.html','docs/icon.png']) fs.copyFileSync(f, 'vscode/dist/' + path.basename(f)); fs.copyFileSync('LICENSE', 'vscode/LICENSE')\"",
+    "package:vscode": "npm run build && npm run build:vscode && cd vscode && npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out ../git-graph-ideas.vsix"
   },
   "prettier": {
     "printWidth": 110,
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/vscode": "1.100",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"

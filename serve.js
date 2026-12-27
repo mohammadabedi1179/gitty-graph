@@ -50,9 +50,9 @@ function run(exe, args, options = {}) {
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      const text = Buffer.concat(out).toString();
-      if (!timedOut && code !== null && ok.includes(code)) resolve(text);
-      else reject(new RunError(code, text, Buffer.concat(err).toString(), timedOut));
+      const text2 = Buffer.concat(out).toString();
+      if (!timedOut && code !== null && ok.includes(code)) resolve(text2);
+      else reject(new RunError(code, text2, Buffer.concat(err).toString(), timedOut));
     });
   });
 }
@@ -140,12 +140,12 @@ var Git = class {
   }
 };
 var KEEP = ["main", "master", "develop", "dev"];
-var linesOf = (text) => text.split("\n").filter(Boolean);
-function splitOnce(text, by) {
-  const i = text.indexOf(by);
-  return i < 0 ? [text, ""] : [text.slice(0, i), text.slice(i + by.length)];
+var linesOf = (text2) => text2.split("\n").filter(Boolean);
+function splitOnce(text2, by) {
+  const i = text2.indexOf(by);
+  return i < 0 ? [text2, ""] : [text2.slice(0, i), text2.slice(i + by.length)];
 }
-var clip = (text, n) => text.length <= n ? text : [...text].slice(0, n).join("");
+var clip = (text2, n) => text2.length <= n ? text2 : [...text2].slice(0, n).join("");
 async function inTurns(items, atOnce, work) {
   const out = new Array(items.length);
   let next = 0;
@@ -174,6 +174,40 @@ function which(name) {
   }
   return null;
 }
+
+// core/answer.ts
+var Unreadable = class extends Error {
+};
+var NotFound = class extends Error {
+};
+var text = (args, key) => {
+  const v = args[key];
+  if (typeof v !== "string") throw new Unreadable("That request could not be read.");
+  return v;
+};
+var found = (answer, otherwise) => {
+  if (answer === null) throw new NotFound(otherwise);
+  return answer;
+};
+var reads = {
+  history: async (repo) => repo.history,
+  state: (repo) => repo.state(),
+  more: async (repo) => repo.more,
+  compare: async (repo, a) => found(await repo.compare(text(a, "a"), text(a, "b")), "Those commits were not found."),
+  diff: async (repo, a) => found(await repo.diff(text(a, "c"), text(a, "f")), "That change was not found.")
+};
+var changes = {
+  note: async (repo, a) => {
+    const commit = text(a, "c");
+    if (!/^[0-9a-f]{7}$/.test(commit)) throw new Unreadable("That request could not be read.");
+    return { notes: await repo.note(commit, text(a, "text")) };
+  },
+  summary: async (repo, a) => ({ text: await repo.summary(text(a, "name"), text(a, "tip")) }),
+  branch: async (repo, a) => ({
+    done: await repo.act(text(a, "do"), text(a, "name"), text(a, "tip"), text(a, "on"))
+  })
+};
+var statusOf = (e) => e instanceof Unreadable ? 400 : e instanceof NotFound ? 404 : e instanceof Refused ? 409 : 500;
 
 // core/gitlab.ts
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -224,6 +258,7 @@ var GitLab = class {
   }
   git;
   data = { on: false };
+  /** when to ask again */
   next = 0;
   /** Asks again when it is time to. */
   async tick() {
@@ -819,11 +854,11 @@ async function summarize(branch, commits, files) {
 var HASH = /^[0-9a-f]{7,40}$/;
 var Repo = class {
   /** `store` is the folder that keeps notes and summaries. */
-  constructor(path9, store, log = console.error) {
+  constructor(path9, store, log = console.error, exe = "git") {
     this.path = path9;
     this.store = store;
     this.log = log;
-    this.git = new Git(path9, this.stopper.signal);
+    this.git = new Git(path9, this.stopper.signal, exe);
     this.host = new GitLab(this.git);
   }
   path;
@@ -858,6 +893,11 @@ var Repo = class {
       if (!this.stopper.signal.aborted) this.timer = setTimeout(watch, 3e3);
     };
     void watch();
+  }
+  /** Asks GitLab again right away, for example after a new token was saved. */
+  recheckHost() {
+    this.host.next = 0;
+    this.cached = null;
   }
   close() {
     this.stopper.abort();
@@ -962,8 +1002,8 @@ var Repo = class {
   }
   /** What changed in one file: in a commit, between two (`a..b`), or not committed yet (`work`). */
   async diff(where, file) {
-    const text = where === "work" ? await this.workDiff(file) : await this.commitDiff(where, file), limit = 4e5;
-    return text === null ? null : { diff: text.slice(0, limit), cut: text.length > limit };
+    const text2 = where === "work" ? await this.workDiff(file) : await this.commitDiff(where, file), limit = 4e5;
+    return text2 === null ? null : { diff: text2.slice(0, limit), cut: text2.length > limit };
   }
   diffFlags = ["--no-ext-diff", "--no-textconv", "--no-renames", "--no-color"];
   async commitDiff(where, file) {
@@ -984,6 +1024,16 @@ var Repo = class {
     if (kind.isSymbolicLink()) return "New symbolic link.";
     return this.git.run(["diff", ...this.diffFlags, "--no-index", "--", "/dev/null", full], { ok: [0, 1] });
   }
+  /** A file as it was at a commit, at the one before it (`abc1234^`) or at `HEAD`. Empty if it was not there. */
+  async fileAt(where, file) {
+    if (!/^([0-9a-f]{7,40}\^?|HEAD)$/.test(where)) return "";
+    try {
+      return await this.git.run(["show", "--no-textconv", `${where}:${file}`]);
+    } catch (e) {
+      if (e instanceof RunError) return "";
+      throw e;
+    }
+  }
   async act(what, name, tip, on) {
     try {
       return await this.branches.act(what, name, tip, on);
@@ -991,9 +1041,8 @@ var Repo = class {
       this.cached = null;
     }
   }
-  async note(commit, text) {
-    if (!/^[0-9a-f]{7}$/.test(commit)) throw new TypeError("Not a commit");
-    return this.keep("notes", commit, text.slice(0, 2e3));
+  async note(commit, text2) {
+    return this.keep("notes", commit, text2.slice(0, 2e3));
   }
   async summary(name, tip) {
     const { homes, home, c, ch, paths } = this.history, at = homes.indexOf(name), mine = [...home.keys()].filter((i) => home[i] === at);
@@ -1003,9 +1052,9 @@ var Repo = class {
     for (const i of mine)
       for (const [p, plus, minus] of ch[i] ?? [])
         changed.set(paths[p], (changed.get(paths[p]) ?? 0) + plus + minus);
-    const texts = messages.map((t) => t.trim().slice(0, 600)).filter(Boolean), text = await summarize(name, texts, byCount(changed).slice(0, 25));
-    await this.keep("summaries", `${name}@${tip}`, text);
-    return text;
+    const texts = messages.map((t) => t.trim().slice(0, 600)).filter(Boolean), text2 = await summarize(name, texts, byCount(changed).slice(0, 25));
+    await this.keep("summaries", `${name}@${tip}`, text2);
+    return text2;
   }
   file(kind) {
     const id = createHash("sha1").update(this.path).digest("hex").slice(0, 8);
@@ -1019,10 +1068,10 @@ var Repo = class {
       throw e;
     }
   }
-  keep(kind, key, text) {
+  keep(kind, key, text2) {
     return this.inLine(async () => {
       const all = await this.load(kind), file = this.file(kind);
-      if (text.trim()) all[key] = text.trim();
+      if (text2.trim()) all[key] = text2.trim();
       else delete all[key];
       await mkdir2(path7.dirname(file), { recursive: true });
       await writeFile2(file + ".tmp", JSON.stringify(all, null, 1));
@@ -1054,24 +1103,13 @@ function server(repo, port) {
     res.end(body);
   };
   const reply = (res, body, code = 200) => send(res, code, "application/json", JSON.stringify(body));
+  const pick = (from, url) => {
+    const what = url.pathname === "/history.json" ? "history" : url.pathname.replace(/^\/api\//, "");
+    return Object.hasOwn(from, what) ? from[what] : void 0;
+  };
   async function get(res, url) {
-    const ask = (key) => url.searchParams.get(key) ?? "";
-    switch (url.pathname) {
-      case "/history.json":
-        return reply(res, repo.history);
-      case "/api/state":
-        return reply(res, await repo.state());
-      case "/api/more":
-        return reply(res, repo.more);
-      case "/api/compare": {
-        const r = await repo.compare(ask("a"), ask("b"));
-        return reply(res, r ?? { error: "Those commits were not found." }, r ? 200 : 404);
-      }
-      case "/api/diff": {
-        const r = await repo.diff(ask("c"), ask("f"));
-        return reply(res, r ?? { error: "That change was not found." }, r ? 200 : 404);
-      }
-    }
+    const read = pick(reads, url);
+    if (read) return reply(res, await read(repo, Object.fromEntries(url.searchParams)));
     const file = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
     if (!file) return send(res, 404, "text/plain", "Not found");
     send(res, 200, file[1], await readFile3(path8.join(HERE, file[0])));
@@ -1079,31 +1117,18 @@ function server(repo, port) {
   async function post(req, res, url) {
     const size = Number(req.headers["content-length"] ?? 0);
     if (!(size > 0 && size < 2e4)) return reply(res, { error: "That is too long." }, 413);
+    const change = pick(changes, url);
+    if (!change) return send(res, 404, "text/plain", "Not found");
     const parts = [];
     for await (const part of req) parts.push(part);
-    let d;
-    const text = (key) => {
-      const v = d[key];
-      if (typeof v !== "string") throw new TypeError(`${key} is missing`);
-      return v;
-    };
+    let args;
     try {
-      d = JSON.parse(Buffer.concat(parts).toString());
-      if (typeof d !== "object" || !d) throw new TypeError("Not an object");
-      switch (url.pathname) {
-        case "/api/note":
-          return reply(res, { notes: await repo.note(text("c"), text("text")) });
-        case "/api/summary":
-          return reply(res, { text: await repo.summary(text("name"), text("tip")) });
-        case "/api/branch":
-          return reply(res, { done: await repo.act(text("do"), text("name"), text("tip"), text("on")) });
-      }
-    } catch (e) {
-      if (e instanceof SyntaxError || e instanceof TypeError)
-        return reply(res, { error: "That request could not be read." }, 400);
-      throw e;
+      args = JSON.parse(Buffer.concat(parts).toString());
+    } catch {
+      args = null;
     }
-    send(res, 404, "text/plain", "Not found");
+    if (typeof args !== "object" || !args) throw new Unreadable("That request could not be read.");
+    reply(res, await change(repo, args));
   }
   return http.createServer(async (req, res) => {
     const host = req.headers.host ?? "";
@@ -1115,7 +1140,7 @@ function server(repo, port) {
       await (req.method === "GET" ? get(res, url) : post(req, res, url));
     } catch (e) {
       if (res.headersSent || res.destroyed) return;
-      reply(res, { error: e instanceof Error ? e.message : String(e) }, e instanceof Refused ? 409 : 500);
+      reply(res, { error: e instanceof Error ? e.message : String(e) }, statusOf(e));
     }
   });
 }

@@ -1,5 +1,6 @@
 // The window that shows changed lines.
 import { followFile } from './file';
+import { ask, inVsCode } from '../host';
 import { messageOf, $, fileName } from '../util';
 
 export async function showDiff(c: string, path: string, f?: number) {
@@ -12,12 +13,19 @@ export async function showDiff(c: string, path: string, f?: number) {
     d.close();
     if (f !== undefined) followFile(f);
   };
+  $('dopen').hidden = !inVsCode;
+  $('dopen').onclick = async () => {
+    try {
+      await ask('open', { c, f: path });
+      d.close();
+    } catch (e) {
+      $('dsub').textContent = messageOf(e);
+    }
+  };
   d.showModal();
   try {
-    const r = await fetch(`/api/diff?c=${encodeURIComponent(c)}&f=${encodeURIComponent(path)}`),
-      j = await r.json();
-    if (!r.ok) throw Error(j.error);
-    const all: string[] = j.diff.split('\n'),
+    const j = await ask('diff', { c, f: path }),
+      all = j.diff.split('\n'),
       start = all.findIndex((l) => l.startsWith('@@')),
       lines = start > 0 ? all.slice(start) : all.filter((l) => !/^(index|diff|---|\+\+\+) /.test(l)),
       box = document.createDocumentFragment();
@@ -37,7 +45,6 @@ export async function showDiff(c: string, path: string, f?: number) {
     if (!j.diff.trim()) $('dbody').textContent = 'No text changes to show.';
     $('dbody').scrollTop = 0;
   } catch (e) {
-    $('dbody').textContent =
-      `Could not load this change. Start the page with serve.js to read diffs. ${messageOf(e)}`;
+    $('dbody').textContent = `Could not load this change. ${messageOf(e)}`;
   }
 }

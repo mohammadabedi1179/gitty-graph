@@ -1,5 +1,6 @@
 // Notes live beside this app, never in the repo.
 import { clearSelection, commitRow, showCard } from './card';
+import { ask } from '../host';
 import { byHash, commits } from '../history';
 import { needLive } from '../live';
 import { listStories } from '../stories';
@@ -15,14 +16,7 @@ export async function saveNote(h: string) {
     text = $('note').value;
   b.textContent = 'Saving…';
   try {
-    const r = await fetch('/api/note', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ c: h, text }),
-      }),
-      j = await r.json();
-    if (!r.ok) throw Error(j.error);
-    state.notes = j.notes;
+    state.notes = (await ask('note', { c: h, text })).notes;
     b.textContent = text.trim() ? 'Saved' : 'Removed';
     listStories();
     setTimeout(() => (b.textContent = 'Save note'), 1800);

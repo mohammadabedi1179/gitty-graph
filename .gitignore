@@ -7,3 +7,8 @@ summaries/
 
 
 node_modules/
+
+# The VS Code extension, built by npm run package:vscode
+vscode/dist/
+vscode/LICENSE
+*.vsix

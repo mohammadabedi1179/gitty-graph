@@ -2,7 +2,8 @@
 import { pickBranch } from './branch';
 import { branches, commits } from '../history';
 import { live, needLive } from '../live';
-import { escapeHtml, last, messageOf, postJson } from '../util';
+import { ask } from '../host';
+import { escapeHtml, last, messageOf } from '../util';
 import { view } from '../view';
 import type { Branch } from '../types';
 
@@ -25,7 +26,7 @@ export async function askSummary(b: HTMLButtonElement) {
   b.disabled = true;
   b.textContent = 'Reading the commits…';
   try {
-    const j = await postJson<{ text: string }>('/api/summary', { name: q.n, tip: commits[last(q.c)].h });
+    const j = await ask('summary', { name: q.n, tip: commits[last(q.c)].h });
     state.summaries = { ...state.summaries, [k]: j.text };
     if (view.pick === q.i && view.commit < 0 && !view.link) pickBranch(q.i, false);
   } catch (e) {

@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Comparison, Facts, Live, RawHistory } from '../src/types';
 import { Branches } from './branches';
 import { dig, forecast } from './facts';
-import { Git, queue, Refused } from './git';
+import { Git, queue, Refused, RunError } from './git';
 import { GitLab } from './gitlab';
 import { buildHistory, byCount, mainBranch } from './history';
 import { hasClaude, summarize } from './summary';
@@ -34,8 +34,9 @@ export class Repo {
     readonly path: string,
     private store: string,
     private log: (text: string) => void = console.error,
+    exe = 'git',
   ) {
-    this.git = new Git(path, this.stopper.signal);
+    this.git = new Git(path, this.stopper.signal, exe);
     this.host = new GitLab(this.git);
   }
 
@@ -55,6 +56,11 @@ export class Repo {
       if (!this.stopper.signal.aborted) this.timer = setTimeout(watch, 3000);
     };
     void watch();
+  }
+  /** Asks GitLab again right away, for example after a new token was saved. */
+  recheckHost() {
+    this.host.next = 0;
+    this.cached = null;
   }
   close() {
     this.stopper.abort();
@@ -199,6 +205,17 @@ export class Repo {
     return this.git.run(['diff', ...this.diffFlags, '--no-index', '--', '/dev/null', full], { ok: [0, 1] });
   }
 
+  /** A file as it was at a commit, at the one before it (`abc1234^`) or at `HEAD`. Empty if it was not there. */
+  async fileAt(where: string, file: string): Promise<string> {
+    if (!/^([0-9a-f]{7,40}\^?|HEAD)$/.test(where)) return '';
+    try {
+      return await this.git.run(['show', '--no-textconv', `${where}:${file}`]);
+    } catch (e) {
+      if (e instanceof RunError) return '';
+      throw e;
+    }
+  }
+
   async act(what: string, name: string, tip: string, on: string): Promise<string> {
     try {
       return await this.branches.act(what, name, tip, on);
@@ -208,7 +225,6 @@ export class Repo {
   }
 
   async note(commit: string, text: string): Promise<Record<string, string>> {
-    if (!/^[0-9a-f]{7}$/.test(commit)) throw new TypeError('Not a commit');
     return this.keep('notes', commit, text.slice(0, 2000));
   }
   async summary(name: string, tip: string): Promise<string> {

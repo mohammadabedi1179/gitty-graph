@@ -1,0 +1,72 @@
+{
+  "name": "git-graph-ideas",
+  "displayName": "Git Graph Ideas",
+  "description": "See your repository as a living picture. Explore branches, commits and merges in six animated forms.",
+  "version": "0.1.0",
+  "publisher": "mohammadabedi1179",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohammadabedi1179/git-graph-ideas.git"
+  },
+  "icon": "dist/icon.png",
+  "categories": [
+    "SCM Providers",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "graph",
+    "branches",
+    "history",
+    "visualization"
+  ],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onWebviewPanel:gitGraphIdeas"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "It runs git in your folder."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "It needs a real folder with a git repo."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitGraphIdeas.open",
+        "title": "Show the Living Graph",
+        "category": "Git Graph Ideas",
+        "icon": {
+          "light": "icons/light.svg",
+          "dark": "icons/dark.svg"
+        }
+      },
+      {
+        "command": "gitGraphIdeas.connectGitLab",
+        "title": "Connect GitLab",
+        "category": "Git Graph Ideas"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "gitGraphIdeas.open",
+          "when": "scmProvider == git",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}

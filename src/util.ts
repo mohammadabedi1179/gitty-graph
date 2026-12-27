@@ -23,17 +23,6 @@ export const fileSize = (n: number) =>
 export const percent = (a: number, b: number) =>
   a && a / b < 0.01 ? 'under 1%' : Math.round((a / b) * 100) + '%';
 
-export async function postJson<Answer>(path: string, body: object): Promise<Answer> {
-  const r = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
-    j = await r.json();
-  if (!r.ok) throw Error(j.error);
-  return j;
-}
-
 export const plusMinus = (a: number, d: number) =>
   `<span class="pm"><i>+${number(a)}</i> <u>−${number(d)}</u></span>`;
 
@@ -59,6 +48,7 @@ interface PageElements {
   since: HTMLButtonElement;
   dfollow: HTMLButtonElement;
   dclose: HTMLButtonElement;
+  dopen: HTMLButtonElement;
   ano: HTMLButtonElement;
   ayes: HTMLButtonElement;
   diff: HTMLDialogElement;
