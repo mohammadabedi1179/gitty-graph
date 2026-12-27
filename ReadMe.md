@@ -4,55 +4,52 @@
 
 # Gitty Graph
 
-Watch a repository grow from its first commit. Follow a branch out from the main line, pause at a merge, and open the diff that explains it.
+**Your git history, grown as a living picture.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/grow-night.webp">
   <img src="docs/grow-paper.webp" width="760" alt="A project grows outward as a glowing spiral. Branches leave the main line as colored loops, and most come back.">
 </picture>
 
-*A sample garden project in Coil view. Each colored loop follows a branch.*
+[Get it](#get-it) · [Six forms](#six-forms) · [What it can tell you](#what-it-can-tell-you) · [Privacy](#privacy) · [Languages](#languages) · [Build it](#build-it-yourself)
 
-[Try it locally](#try-it-locally) · [Explore six forms](#six-forms) · [Read the graph](#read-the-graph) · [Privacy](#privacy) · [Build from source](#build-it-yourself)
+[![Runs on Linux, in VS Code and in the browser](https://img.shields.io/badge/runs_on-Linux_%C2%B7_VS_Code_%C2%B7_browser-35b5ac)](#get-it)
+[![License: MIT](https://img.shields.io/badge/license-MIT-d98a45)](LICENSE)
 
 </div>
 
-## Try it locally
+Most git graphs are a wall of lines and dots. This one is a creature. Your main line grows outward from its first commit, branches bloom from it, and merges bring them home. You can watch a whole project grow in a few seconds, then stop anywhere and look closer.
 
-With Git 2.38+, Node.js 20+, and a WebGL 2 browser, you can explore Gitty Graph’s own history in three commands. The browser app and server come built in the checkout.
+It's also a real tool. It warns you about merge conflicts before they happen, shows which code survived, and lets you switch, merge and clean up branches.
+
+*The picture above is a made-up garden project. Yours will look different, because its shape comes from your own history.*
+
+## Get it
+
+| | How |
+|---|---|
+| **Linux app** | Download it from the [releases page](https://github.com/mohammadabedi1179/gitty-graph/releases): the `.deb` for Ubuntu and Debian, or the `.AppImage` for other systems |
+| **VS Code** | Download the `.vsix` from the [same page](https://github.com/mohammadabedi1179/gitty-graph/releases). In the Extensions view, open the menu and choose **Install from VSIX** |
+| **Your browser** | Run the three lines below. There is nothing to install or build |
 
 ```sh
-git clone https://github.com/mohammadabedi1179/gitty-graph.git
+git clone https://github.com/mohammadabedi1179/gitty-graph
 cd gitty-graph
-node serve.js .
+node serve.js /path/to/your/repo
 ```
 
-Once the terminal prints the address, [open the graph](http://localhost:5698). Drag the timeline back to the first commit, then select **Grow**. For a larger example, [open the bundled Flask history](http://localhost:5698/?repo=flask) while the server is running.
+Then open http://localhost:5698.
+
+You need git 2.38 or newer. The browser version also needs [Node.js](https://nodejs.org) 20 or newer.
 
 <details>
-<summary><b>Explore a different repository or use another port</b></summary>
+<summary>More about each version</summary>
 
-From the Gitty Graph checkout, pass the path to a local repository. The optional last argument sets the port.
-
-```sh
-node serve.js /path/to/your/repo 8080
-```
-
-[Open the graph on port 8080](http://localhost:8080).
-
-</details>
-
-<details>
-<summary><b>Install the Linux desktop app</b></summary>
-
-Choose the `.deb` for Debian or Ubuntu, or download the `.AppImage`, mark it executable, and launch it. Open a repository from the start screen or run `gitty-graph /path/to/your/repo`. Each repository opens in its own window. [Download a release](https://github.com/mohammadabedi1179/gitty-graph/releases).
-
-</details>
-
-<details>
-<summary><b>Open the graph in VS Code</b></summary>
-
-Install the release’s `.vsix` through **Extensions → … → Install from VSIX**. Open a repository, then click the spiral in Source Control or run **Gitty Graph: Show the Living Graph**. Select a changed file to open the diff in VS Code’s compare view. [Download a release](https://github.com/mohammadabedi1179/gitty-graph/releases).
+- **Linux app:** it has a start screen, recent repos and a window for each repo. You can also start it with a folder: `gitty-graph /path/to/your/repo`.
+- **VS Code:** click the spiral at the top of the Source Control view, or run **Gitty Graph: Show the Living Graph** from the Command Palette. It follows your light or dark theme and opens changes in VS Code's own compare view. So far it has only been tested on Linux.
+- **Browser:** it needs WebGL 2, which current browsers have. To use another port, add it at the end: `node serve.js /path/to/your/repo 8080`.
+- **Mac app:** the code is here, but nobody has tested it yet.
+- Each version keeps its own notes and summaries.
 
 </details>
 
@@ -75,27 +72,21 @@ These previews show the same project. Select an image for a closer look. With th
 
 Every form comes in two looks: **Night**, which glows, and **Paper**, which looks like ink.
 
-## Read the graph
+## What it can tell you
 
-<details>
-<summary><b>Two branches meet at a red knot. What would happen if you merged them?</b></summary>
+### Will these branches conflict?
 
-![Merge forecast showing a red knot between two branches and three conflicting files](docs/forecast.webp)
+The merge forecast tries your branches against each other without touching your files. A red knot shows where two of them would clash today, and the card lists the files.
 
-The knot marks a predicted conflict. Open the forecast to see which files would need attention. Gitty Graph computes the result against the current branch tips and leaves your working tree untouched.
+![Two branches joined by a red knot, with the three files that would conflict](docs/forecast.webp)
 
-</details>
+### What happened on this branch?
 
-<details>
-<summary><b>A branch has merged. How much of its work is still in the project?</b></summary>
+Click any branch to light it up. You see who worked on it, whether it's finished, how much of its code is still in use, and every commit with its changes.
 
-![A selected branch with its contributors, status and commit list](docs/branch.webp)
+![One branch lit up, with its people, state and commits](docs/branch.webp)
 
-Select the branch to see its contributors and commits. Open **What survived** to see which commits still account for lines in the current code. Open an individual commit to inspect its changes.
-
-</details>
-
-### Find your way around
+### And more
 
 | Question | Where to look |
 |---|---|
@@ -152,6 +143,17 @@ If [Claude Code](https://claude.com/claude-code) is installed and signed in, eac
 **Which branch is the main line?** The one you are on when you open the repo.
 
 **Does it work for big projects?** Yes. It has been tried on Redis, with more than 21,000 commits, which opened in about 8 seconds. When there are many branches, the 24 most important ones get a name. Smaller ones take the color of the branch they joined, and you can still search for them.
+
+**Want to try a big one right away?** Start the browser version and open http://localhost:5698/?repo=flask to see the history of [Flask](https://github.com/pallets/flask).
+
+## Languages
+
+| Language | Role in Gitty Graph | Source |
+| --- | --- | --- |
+| **TypeScript** | Reads Git history, lays out the graph, and connects the shared interface to the browser, Electron, and VS Code. | [Git core](core/) · [Graph](src/) · [Desktop](desktop/) · [Extension](vscode/extension.ts) |
+| **GLSL ES 3.00** | Runs on the GPU to draw the graph with WebGL 2. | [Shaders](src/shaders.ts) |
+| **HTML and CSS** | Define the graph controls, Night and Paper themes, and desktop repository picker. | [Graph interface](index.html) · [Desktop start screen](desktop/start.html) |
+| **JavaScript** | The browser and Node.js run the bundled application. The desktop packaging configuration and smoke test also use JavaScript. | [Browser bundle](app.js) · [Local server](serve.js) · [Packaging](desktop/builder.cjs) · [Smoke test](desktop/test.mjs) |
 
 ## Build it yourself
 
