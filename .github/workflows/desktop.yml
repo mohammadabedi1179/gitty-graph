@@ -41,9 +41,9 @@ jobs:
         if: matrix.name == 'mac'
         run: |
           mkdir pictures
-          app="desktop/out/mac-arm64/Git Graph Ideas.app"
+          app="desktop/out/mac-arm64/Gitty Graph.app"
           codesign --verify --deep --strict "$app"
-          PICTURES=pictures node desktop/test.mjs "$app/Contents/MacOS/Git Graph Ideas" --use-angle=swiftshader --enable-unsafe-swiftshader
+          PICTURES=pictures node desktop/test.mjs "$app/Contents/MacOS/Gitty Graph" --use-angle=swiftshader --enable-unsafe-swiftshader
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -76,4 +76,4 @@ jobs:
           - **VS Code:** the `.vsix` file. In the Extensions view, open the menu and choose Install from VSIX.
           END
           find files -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.vsix' \) -print0 |
-            xargs -0 gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease --title "Git Graph Ideas ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            xargs -0 gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease --title "Gitty Graph ${GITHUB_REF_NAME#v}" --notes-file notes.md

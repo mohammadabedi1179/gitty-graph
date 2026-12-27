@@ -10,7 +10,7 @@ import { Git, Refused, RunError } from '../core/git';
 import { saveToken, serverOf } from '../core/gitlab';
 import { Repo } from '../core/repo';
 
-const HOME = 'https://github.com/mohammadabedi1179/git-graph-ideas';
+const HOME = 'https://github.com/mohammadabedi1179/gitty-graph';
 const FILES: Record<string, string> = {
   '/index.html': 'text/html; charset=utf-8',
   '/app.js': 'text/javascript; charset=utf-8',
@@ -197,7 +197,7 @@ function setMenu() {
       { role: 'windowMenu' },
       {
         role: 'help',
-        submenu: [{ label: 'Git Graph Ideas on GitHub', click: () => void shell.openExternal(HOME) }],
+        submenu: [{ label: 'Gitty Graph on GitHub', click: () => void shell.openExternal(HOME) }],
       },
     ]),
   );
@@ -288,7 +288,7 @@ if (app.requestSingleInstanceLock({ folders: asked() })) {
     else showStart();
   });
   start().catch((e) => {
-    dialog.showErrorBox('Git Graph Ideas could not start', e.message);
+    dialog.showErrorBox('Gitty Graph could not start', e.message);
     app.quit();
   });
 } else app.quit();

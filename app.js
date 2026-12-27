@@ -586,7 +586,7 @@
   // src/host.ts
   var vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null;
   var inVsCode = vscode !== null;
-  var desktop = window.gitGraph;
+  var desktop = window.gittyGraph;
   var inDesktop = desktop !== void 0;
   var waiting = /* @__PURE__ */ new Map();
   var asked = 0;

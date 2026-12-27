@@ -19,7 +19,7 @@ export async function summarize(branch: string, commits: string[], files: string
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SSE_PORT'])
     delete env[k];
   const flags = ['--safe-mode', '--strict-mcp-config', '--tools', '', '--no-session-persistence'],
-    cwd = await mkdtemp(path.join(os.tmpdir(), 'git-graph-')); // an empty folder, so it finds no project files
+    cwd = await mkdtemp(path.join(os.tmpdir(), 'gitty-graph-')); // an empty folder, so it finds no project files
   try {
     const out = await run(exe, ['-p', ...flags, '--model', 'haiku', '--system-prompt', RULES], {
       input,

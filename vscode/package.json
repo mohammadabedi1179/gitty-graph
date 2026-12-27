@@ -1,13 +1,13 @@
 {
-  "name": "git-graph-ideas",
-  "displayName": "Git Graph Ideas",
+  "name": "gitty-graph",
+  "displayName": "Gitty Graph",
   "description": "See your repository as a living picture. Explore branches, commits and merges in six animated forms.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "mohammadabedi1179",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mohammadabedi1179/git-graph-ideas.git"
+    "url": "https://github.com/mohammadabedi1179/gitty-graph.git"
   },
   "icon": "dist/icon.png",
   "categories": [
@@ -30,7 +30,7 @@
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
-    "onWebviewPanel:gitGraphIdeas"
+    "onWebviewPanel:gittyGraph"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -45,24 +45,24 @@
   "contributes": {
     "commands": [
       {
-        "command": "gitGraphIdeas.open",
+        "command": "gittyGraph.open",
         "title": "Show the Living Graph",
-        "category": "Git Graph Ideas",
+        "category": "Gitty Graph",
         "icon": {
           "light": "icons/light.svg",
           "dark": "icons/dark.svg"
         }
       },
       {
-        "command": "gitGraphIdeas.connectGitLab",
+        "command": "gittyGraph.connectGitLab",
         "title": "Connect GitLab",
-        "category": "Git Graph Ideas"
+        "category": "Gitty Graph"
       }
     ],
     "menus": {
       "scm/title": [
         {
-          "command": "gitGraphIdeas.open",
+          "command": "gittyGraph.open",
           "when": "scmProvider == git",
           "group": "navigation"
         }

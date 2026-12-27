@@ -9,9 +9,9 @@ import { Git, Refused } from '../core/git';
 import { saveToken, serverOf } from '../core/gitlab';
 import { Repo } from '../core/repo';
 
-const VIEW = 'gitGraphIdeas';
+const VIEW = 'gittyGraph';
 /** Files as they were in the past, for VS Code's own compare view. */
-const PAST = 'git-graph-ideas';
+const PAST = 'gitty-graph';
 
 /** The parts we use of VS Code's built-in git extension. */
 interface GitExtension {
@@ -38,7 +38,7 @@ const open = new Map<string, Open>();
 let output: vscode.LogOutputChannel;
 
 export function activate(context: vscode.ExtensionContext) {
-  output = vscode.window.createOutputChannel('Git Graph Ideas', { log: true });
+  output = vscode.window.createOutputChannel('Gitty Graph', { log: true });
   const show = async (folder: string, panel?: vscode.WebviewPanel) => {
     const already = open.get(folder);
     if (already) {

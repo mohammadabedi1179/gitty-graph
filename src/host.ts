@@ -12,13 +12,13 @@ export interface Desktop {
 declare const acquireVsCodeApi: (() => VsCode) | undefined;
 declare global {
   interface Window {
-    gitGraph?: Desktop;
+    gittyGraph?: Desktop;
   }
 }
 
 const vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
 export const inVsCode = vscode !== null;
-const desktop = window.gitGraph;
+const desktop = window.gittyGraph;
 export const inDesktop = desktop !== undefined;
 
 const waiting = new Map<number, { resolve(answer: never): void; reject(e: Error): void }>();

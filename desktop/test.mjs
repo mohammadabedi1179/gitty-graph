@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const PORT = 9333,
   [program, ...extra] = process.argv.slice(2),
-  home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'git-graph-test-'))),
+  home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'gitty-graph-test-'))),
   repo = path.join(home, 'my repo'),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const git = (...args) =>
@@ -109,7 +109,7 @@ try {
   const first = await connect('start.html');
   check(
     'start screen',
-    await until(() => first.run("document.querySelector('h1').textContent === 'Git Graph Ideas'")),
+    await until(() => first.run("document.querySelector('h1').textContent === 'Gitty Graph'")),
   );
   check('nothing opened before', await first.run("document.getElementById('before').hidden"));
   check(
@@ -138,7 +138,7 @@ try {
   check(
     'saves a note',
     (await page.run(
-      `gitGraph.ask('note', { c: '${hash}', text: 'hello' }).then((r) => r.answer?.notes['${hash}'])`,
+      `gittyGraph.ask('note', { c: '${hash}', text: 'hello' }).then((r) => r.answer?.notes['${hash}'])`,
     )) === 'hello',
   );
   const card = (pattern) =>
@@ -154,11 +154,11 @@ try {
   check('refuses a bad token', await card(/Nothing was saved/));
   await save('made-up-token-123');
   check('saves a token', await card(/Saved\. Merge requests/));
-  const kept = statSync(path.join(home, 'config', 'git-graph', '127.0.0.1_9.token'));
+  const kept = statSync(path.join(home, 'config', 'gitty-graph', '127.0.0.1_9.token'));
   check('only you can read the token', (kept.mode & 0o077) === 0);
   check(
     'says no politely',
-    /Unknown question/.test(await page.run("gitGraph.ask('nonsense', {}).then((r) => r.error)")),
+    /Unknown question/.test(await page.run("gittyGraph.ask('nonsense', {}).then((r) => r.error)")),
   );
   await page.run(
     "(() => { const t = document.getElementById('time'); t.value = 1; t.dispatchEvent(new Event('input')); })()",
@@ -176,7 +176,7 @@ try {
   check(
     'the note is still there',
     await until(() =>
-      again.run(`gitGraph.ask('state', {}).then((r) => r.answer.notes['${hash}'] === 'hello')`),
+      again.run(`gittyGraph.ask('state', {}).then((r) => r.answer.notes['${hash}'] === 'hello')`),
     ),
   );
 } catch (e) {

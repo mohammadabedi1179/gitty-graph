@@ -20,7 +20,7 @@ export async function forecast(git: Git, main: string, data: RawHistory): Promis
     todo = some.flatMap(([a, x], i) => some.slice(i + 1).map(([b, y]) => ({ a, b, x, y })));
 
   // Trial merges write their results to a throwaway folder, never to the repo.
-  const tmp = await mkdtemp(path.join(os.tmpdir(), 'git-graph-'));
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'gitty-graph-'));
   try {
     const common = await git.one('rev-parse', '--path-format=absolute', '--git-common-dir'),
       env = {

@@ -1,13 +1,18 @@
 // How the finished desktop apps are packed.
 module.exports = {
-  appId: 'io.github.mohammadabedi1179.git-graph-ideas',
+  appId: 'io.github.mohammadabedi1179.gitty-graph',
   electronVersion: require('electron/package.json').version,
   directories: { output: 'out', buildResources: '.' },
   files: ['dist/**', 'package.json'],
   electronLanguages: ['en-US', 'en'],
-  artifactName: 'git-graph-ideas-${version}-${arch}.${ext}',
-  linux: { syncDesktopName: true, target: ['deb', 'AppImage'], category: 'Development', icon: 'icon.png' },
-  deb: { recommends: ['git'] },
+  artifactName: 'gitty-graph-${version}-${arch}.${ext}',
+  // Linux looks for the logo in these sizes, and ignores bigger ones.
+  linux: { syncDesktopName: true, target: ['deb', 'AppImage'], category: 'Development', icon: 'icons' },
+  // The app was called git-graph-ideas before, so this takes the place of an old copy.
+  deb: {
+    recommends: ['git'],
+    fpm: ['--conflicts', 'git-graph-ideas', '--replaces', 'git-graph-ideas'],
+  },
   // Signed without an Apple account, which is enough to run on your own Mac.
   mac: {
     target: ['dmg'],

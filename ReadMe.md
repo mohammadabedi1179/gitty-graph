@@ -2,7 +2,7 @@
 
 <img src="docs/logo.png" width="84" alt="">
 
-# Git Graph Ideas
+# Gitty Graph
 
 **Your git history, grown as a living picture.**
 
@@ -28,13 +28,13 @@ It's also a real tool. It warns you about merge conflicts before they happen, sh
 
 | | How |
 |---|---|
-| **Linux app** | Download it from the [releases page](https://github.com/mohammadabedi1179/git-graph-ideas/releases): the `.deb` for Ubuntu and Debian, or the `.AppImage` for other systems |
-| **VS Code** | Download the `.vsix` from the [same page](https://github.com/mohammadabedi1179/git-graph-ideas/releases). In the Extensions view, open the menu and choose **Install from VSIX** |
+| **Linux app** | Download it from the [releases page](https://github.com/mohammadabedi1179/gitty-graph/releases): the `.deb` for Ubuntu and Debian, or the `.AppImage` for other systems |
+| **VS Code** | Download the `.vsix` from the [same page](https://github.com/mohammadabedi1179/gitty-graph/releases). In the Extensions view, open the menu and choose **Install from VSIX** |
 | **Your browser** | Run the three lines below. There is nothing to install or build |
 
 ```sh
-git clone https://github.com/mohammadabedi1179/git-graph-ideas
-cd git-graph-ideas
+git clone https://github.com/mohammadabedi1179/gitty-graph
+cd gitty-graph
 node serve.js /path/to/your/repo
 ```
 
@@ -45,8 +45,8 @@ You need git 2.38 or newer. The browser version also needs [Node.js](https://nod
 <details>
 <summary>More about each version</summary>
 
-- **Linux app:** it has a start screen, recent repos and a window for each repo. You can also start it with a folder: `git-graph-ideas /path/to/your/repo`.
-- **VS Code:** click the spiral at the top of the Source Control view, or run **Git Graph Ideas: Show the Living Graph** from the Command Palette. It follows your light or dark theme and opens changes in VS Code's own compare view. So far it has only been tested on Linux.
+- **Linux app:** it has a start screen, recent repos and a window for each repo. You can also start it with a folder: `gitty-graph /path/to/your/repo`.
+- **VS Code:** click the spiral at the top of the Source Control view, or run **Gitty Graph: Show the Living Graph** from the Command Palette. It follows your light or dark theme and opens changes in VS Code's own compare view. So far it has only been tested on Linux.
 - **Browser:** it needs WebGL 2, which current browsers have. To use another port, add it at the end: `node serve.js /path/to/your/repo 8080`.
 - **Mac app:** the code is here, but nobody has tested it yet.
 - Each version keeps its own notes and summaries.
@@ -155,7 +155,7 @@ npm install              # once
 npm run build            # check the types, then build the page and the server
 npm run desktop          # build, then start the desktop app
 npm run package:desktop  # make the .deb and .AppImage in desktop/out/
-npm run package:vscode   # make git-graph-ideas.vsix
+npm run package:vscode   # make gitty-graph.vsix
 npm run format           # tidy the code
 ```
 
@@ -186,7 +186,7 @@ Reload the browser to see a change in `src/`, and restart the app to see one in 
 
 </details>
 
-Found a bug, or thought of a seventh form? [Open an issue](https://github.com/mohammadabedi1179/git-graph-ideas/issues).
+Found a bug, or thought of a seventh form? [Open an issue](https://github.com/mohammadabedi1179/gitty-graph/issues).
 
 ## License
 

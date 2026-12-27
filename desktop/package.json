@@ -1,11 +1,11 @@
 {
-  "name": "git-graph-ideas",
-  "productName": "Git Graph Ideas",
-  "version": "0.1.0",
+  "name": "gitty-graph",
+  "productName": "Gitty Graph",
+  "version": "0.2.0",
   "description": "See a git repository as a living picture",
   "license": "MIT",
-  "homepage": "https://github.com/mohammadabedi1179/git-graph-ideas",
+  "homepage": "https://github.com/mohammadabedi1179/gitty-graph",
   "author": "mohammadabedi1179 <mohammadabedi1179@users.noreply.github.com>",
-  "desktopName": "git-graph-ideas.desktop",
+  "desktopName": "gitty-graph.desktop",
   "main": "dist/main.js"
 }

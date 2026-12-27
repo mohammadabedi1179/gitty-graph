@@ -1,5 +1,5 @@
 {
-  "name": "git-graph-ideas",
+  "name": "gitty-graph",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
     "build:serve": "esbuild core/serve.ts --bundle --platform=node --format=esm --target=node20 --outfile=serve.js \"--banner:js=// Built from core/ by 'npm run build'. Change the files there, not this one.\"",
     "format": "prettier --write src core vscode desktop",
     "build:vscode": "esbuild vscode/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --minify --outfile=vscode/dist/extension.js && node -e \"for (const f of ['app.js','index.html','docs/icon.png']) fs.copyFileSync(f, 'vscode/dist/' + path.basename(f)); fs.copyFileSync('LICENSE', 'vscode/LICENSE')\"",
-    "package:vscode": "npm run build && npm run build:vscode && cd vscode && npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out ../git-graph-ideas.vsix",
+    "package:vscode": "npm run build && npm run build:vscode && cd vscode && npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out ../gitty-graph.vsix",
     "build:desktop": "esbuild desktop/main.ts desktop/preload.ts --bundle --platform=node --format=cjs --target=node22 --external:electron --outdir=desktop/dist && esbuild desktop/start.ts --bundle --format=iife --outdir=desktop/dist && node -e \"for (const f of ['app.js','index.html','desktop/start.html','desktop/icon.png']) fs.copyFileSync(f, 'desktop/dist/' + path.basename(f))\"",
     "desktop": "npm run build && npm run build:desktop && electron desktop",
     "package:desktop": "npm run build && npm run build:desktop && npx --yes electron-builder@26.18.0 --projectDir desktop --config builder.cjs"

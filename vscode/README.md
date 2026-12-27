@@ -1,12 +1,12 @@
-# Git Graph Ideas
+# Gitty Graph
 
 See your repository as a living thing. Branches, commits and merges become an animated picture you can explore, search and act on, right next to your code.
 
-![One made-up project drawn in all six forms](https://raw.githubusercontent.com/mohammadabedi1179/git-graph-ideas/main/docs/forms.png)
+![One made-up project drawn in all six forms](https://raw.githubusercontent.com/mohammadabedi1179/gitty-graph/main/docs/forms.png)
 
 ## Start
 
-Open a folder with a git repo. Then click the spiral at the top of the Source Control view, or run **Git Graph Ideas: Show the Living Graph** from the Command Palette.
+Open a folder with a git repo. Then click the spiral at the top of the Source Control view, or run **Gitty Graph: Show the Living Graph** from the Command Palette.
 
 ## What you can do
 
@@ -16,7 +16,7 @@ Open a folder with a git repo. Then click the spiral at the top of the Source Co
 - **Merge forecast:** which branches would conflict today, and in which files.
 - **More:** follow a file, compare two points, see what code survived, find heavy files, and pin notes to commits.
 - **Branches:** switch, merge and delete finished branches. It asks first each time, and never forces or pushes.
-- **GitLab (optional):** merge requests and test results. Run **Git Graph Ideas: Connect GitLab**.
+- **GitLab (optional):** merge requests and test results. Run **Gitty Graph: Connect GitLab**.
 
 It follows your light or dark theme.
 

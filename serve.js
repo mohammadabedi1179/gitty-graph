@@ -229,7 +229,7 @@ async function serverOf(git) {
 }
 function tokenFile(host) {
   const config = process.env.XDG_CONFIG_HOME || path2.join(os.homedir(), ".config");
-  return path2.join(config, "git-graph", host.replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".token");
+  return path2.join(config, "gitty-graph", host.replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".token");
 }
 async function saveToken(server2, token) {
   if (!/^[\w.-]{10,300}$/.test(token))
@@ -290,7 +290,7 @@ var GitLab = class {
   async read(server2, token) {
     const ask = async (what) => {
       const r = await fetch(`${server2.base}/api/v4/projects/${encodeURIComponent(server2.path)}/${what}`, {
-        headers: { "PRIVATE-TOKEN": token, "User-Agent": "git-graph" },
+        headers: { "PRIVATE-TOKEN": token, "User-Agent": "gitty-graph" },
         redirect: "manual",
         // never carry the token to another address
         signal: AbortSignal.timeout(1e4)
@@ -711,7 +711,7 @@ async function forecast(git, main, data) {
   const known = new Set(tips.map(([n]) => n));
   for (const l of data.b) if (l.o && !known.has(l.n)) tips.push([l.n, data.c[l.c.at(-1)][0]]);
   const some = tips.slice(0, 10), todo = some.flatMap(([a, x], i) => some.slice(i + 1).map(([b, y]) => ({ a, b, x, y })));
-  const tmp = await mkdtemp(path5.join(os2.tmpdir(), "git-graph-"));
+  const tmp = await mkdtemp(path5.join(os2.tmpdir(), "gitty-graph-"));
   try {
     const common = await git.one("rev-parse", "--path-format=absolute", "--git-common-dir"), env = {
       ...git.env,
@@ -831,7 +831,7 @@ async function summarize(branch, commits, files) {
   const input = JSON.stringify({ branch, commits, most_changed_files: files }).slice(0, 4e4), env = { ...process.env };
   for (const k of ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_SSE_PORT"])
     delete env[k];
-  const flags = ["--safe-mode", "--strict-mcp-config", "--tools", "", "--no-session-persistence"], cwd = await mkdtemp2(path6.join(os3.tmpdir(), "git-graph-"));
+  const flags = ["--safe-mode", "--strict-mcp-config", "--tools", "", "--no-session-persistence"], cwd = await mkdtemp2(path6.join(os3.tmpdir(), "gitty-graph-"));
   try {
     const out = await run(exe, ["-p", ...flags, "--model", "haiku", "--system-prompt", RULES], {
       input,

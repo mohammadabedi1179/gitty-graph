@@ -30,7 +30,7 @@ export async function serverOf(git: Git): Promise<Server | null> {
 
 function tokenFile(host: string) {
   const config = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-  return path.join(config, 'git-graph', host.replace(/[^\p{L}\p{N}_.-]/gu, '_') + '.token');
+  return path.join(config, 'gitty-graph', host.replace(/[^\p{L}\p{N}_.-]/gu, '_') + '.token');
 }
 /** Keeps a token in a file only this user can read, and returns where. */
 export async function saveToken(server: Server, token: string): Promise<string> {
@@ -107,7 +107,7 @@ export class GitLab {
   private async read(server: Server, token: string): Promise<Pick<Host, 'tests' | 'mrs'>> {
     const ask = async <T>(what: string): Promise<T> => {
       const r = await fetch(`${server.base}/api/v4/projects/${encodeURIComponent(server.path)}/${what}`, {
-        headers: { 'PRIVATE-TOKEN': token, 'User-Agent': 'git-graph' },
+        headers: { 'PRIVATE-TOKEN': token, 'User-Agent': 'gitty-graph' },
         redirect: 'manual', // never carry the token to another address
         signal: AbortSignal.timeout(10_000),
       });

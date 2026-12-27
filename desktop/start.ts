@@ -1,12 +1,12 @@
 // The start screen: pick a repo, or one you opened before.
 import type { Desktop } from '../src/host';
 
-declare const gitGraph: Desktop;
+declare const gittyGraph: Desktop;
 const by = (id: string) => document.getElementById(id)!;
 
 async function ask(what: string, args: object = {}) {
   by('problem').textContent = '';
-  const reply = await gitGraph.ask(what, args);
+  const reply = await gittyGraph.ask(what, args);
   if ('error' in reply) by('problem').textContent = reply.error;
   else return reply.answer;
 }
