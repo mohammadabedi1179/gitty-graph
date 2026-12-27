@@ -55,18 +55,18 @@ You need git 2.38 or newer. The browser version also needs [Node.js](https://nod
 
 ## Six forms
 
-These previews show the same project. Select an image for a closer look. With the local server running on port 5698, select a form name to open your repository in that view.
+Each form shows the same project. Select a preview or its name to open the full-size image.
 
 <table>
   <tr>
-    <td width="33%"><a href="docs/coil.webp"><img src="docs/coil.webp" alt="Coil"></a><br><b><a href="http://localhost:5698/#coil">Coil</a></b><br>Time grows outward from the center. Branches loop away from the main line and back.</td>
-    <td width="33%"><a href="docs/vine.webp"><img src="docs/vine.webp" alt="Vine"></a><br><b><a href="http://localhost:5698/#vine">Vine</a></b><br>Each scroll is a branch, and each leaf is a commit.</td>
-    <td width="33%"><a href="docs/neurons.webp"><img src="docs/neurons.webp" alt="Neurons"></a><br><b><a href="http://localhost:5698/#neurons">Neurons</a></b><br>Each cell is a branch, and each dendrite is a commit.</td>
+    <td width="33%"><a href="docs/coil.webp"><img src="docs/coil.webp" alt="Coil"></a><br><b><a href="docs/coil.webp">Coil</a></b><br>Time grows outward from the center. Branches loop away from the main line and back.</td>
+    <td width="33%"><a href="docs/vine.webp"><img src="docs/vine.webp" alt="Vine"></a><br><b><a href="docs/vine.webp">Vine</a></b><br>Each scroll is a branch, and each leaf is a commit.</td>
+    <td width="33%"><a href="docs/neurons.webp"><img src="docs/neurons.webp" alt="Neurons"></a><br><b><a href="docs/neurons.webp">Neurons</a></b><br>Each cell is a branch, and each dendrite is a commit.</td>
   </tr>
   <tr>
-    <td><a href="docs/flower.webp"><img src="docs/flower.webp" alt="Flower"></a><br><b><a href="http://localhost:5698/#flower">Flower</a></b><br>Petals open clockwise in the order the branches began.</td>
-    <td><a href="docs/jellyfish.webp"><img src="docs/jellyfish.webp" alt="Jellyfish"></a><br><b><a href="http://localhost:5698/#jellyfish">Jellyfish</a></b><br>Each creature is a branch, and each tentacle is a commit.</td>
-    <td><a href="docs/aurora.webp"><img src="docs/aurora.webp" alt="Aurora"></a><br><b><a href="http://localhost:5698/#aurora">Aurora</a></b><br>Time runs left to right, in curtains of light.</td>
+    <td><a href="docs/flower.webp"><img src="docs/flower.webp" alt="Flower"></a><br><b><a href="docs/flower.webp">Flower</a></b><br>Petals open clockwise in the order the branches began.</td>
+    <td><a href="docs/jellyfish.webp"><img src="docs/jellyfish.webp" alt="Jellyfish"></a><br><b><a href="docs/jellyfish.webp">Jellyfish</a></b><br>Each creature is a branch, and each tentacle is a commit.</td>
+    <td><a href="docs/aurora.webp"><img src="docs/aurora.webp" alt="Aurora"></a><br><b><a href="docs/aurora.webp">Aurora</a></b><br>Time runs left to right, in curtains of light.</td>
   </tr>
 </table>
 
